@@ -1,236 +1,154 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from "vue";
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 
 const emit = defineEmits<{
   open: [];
   close: [];
 }>();
 
-let titleSequence = 0;
-function createTitleId(): string {
-  titleSequence += 1;
-  return `full-preview-title-${titleSequence}`;
-}
-
-const titleId = createTitleId();
 const expanded = ref(false);
-const triggerRef = ref<HTMLButtonElement | null>(null);
-const closeRef = ref<HTMLButtonElement | null>(null);
-const overlayRef = ref<HTMLElement | null>(null);
-let opener: HTMLElement | null = null;
-let pendingRestore = false;
-let mounted = true;
-let closeSent = false;
+const modeGroupRef = useTemplateRef<HTMLElement>("modeGroup");
+const editRef = useTemplateRef<HTMLButtonElement>("editBtn");
+const triggerRef = useTemplateRef<HTMLButtonElement>("trigger");
 
-function getDocument(): Document | null {
-  try {
-    return typeof document === "undefined" ? null : document;
-  } catch {
-    return null;
-  }
+const thumbLeft = ref(0);
+const thumbWidth = ref(0);
+const hasThumb = ref(false);
+const animateThumb = ref(false);
+let observer: ResizeObserver | undefined;
+
+function syncThumb(): void {
+  const active = expanded.value ? triggerRef.value : editRef.value;
+  if (!active || active.offsetWidth <= 0) return;
+  thumbLeft.value = active.offsetLeft;
+  thumbWidth.value = active.offsetWidth;
+  hasThumb.value = true;
 }
 
-function captureOpener(): void {
-  const currentDocument = getDocument();
-  const active = currentDocument?.activeElement;
-  opener =
-    typeof HTMLElement !== "undefined" &&
-    active instanceof HTMLElement &&
-    active !== currentDocument?.body &&
-    active !== currentDocument?.documentElement
-      ? active
-      : triggerRef.value;
+function setExpanded(next: boolean): void {
+  if (next === expanded.value) return;
+  expanded.value = next;
+  if (next) emit("open");
+  else emit("close");
 }
 
-function restoreFocus(): void {
-  const previous = opener;
-  opener = null;
-  pendingRestore = false;
-  if (previous === null || !previous.isConnected) {
+function handleDocumentKeydown(event: KeyboardEvent): void {
+  if (!expanded.value || event.key !== "Escape" || event.defaultPrevented) {
     return;
   }
-  try {
-    previous.focus();
-  } catch {
-    // Focus restoration is best effort when the host removes the opener.
+  if (typeof globalThis.document !== "undefined") {
+    const hasOpenDialog =
+      globalThis.document.querySelector('[role="dialog"]') !== null;
+    if (hasOpenDialog) return;
   }
-}
-
-async function focusCloseButton(): Promise<void> {
-  await nextTick();
-  if (!mounted || !expanded.value) {
-    return;
-  }
-  try {
-    closeRef.value?.focus();
-  } catch {
-    // Hosts may remove the shell between state transition and the tick.
-  }
-}
-
-function openPreview(): void {
-  if (!mounted || expanded.value) {
-    return;
-  }
-  captureOpener();
-  closeSent = false;
-  pendingRestore = false;
-  expanded.value = true;
-  emit("open");
-  void focusCloseButton();
-}
-
-function closePreview(): void {
-  if (!mounted || !expanded.value || closeSent) {
-    return;
-  }
-  closeSent = true;
-  expanded.value = false;
-  pendingRestore = true;
-  emit("close");
-  void nextTick().then(() => {
-    if (mounted) {
-      restoreFocus();
-    }
-  });
-}
-
-function isVisible(target: HTMLElement, overlay: HTMLElement): boolean {
-  let current: HTMLElement | null = target;
-  while (current !== null && current !== overlay) {
-    if (current.hidden || current.getAttribute("aria-hidden") === "true") {
-      return false;
-    }
-    const view: Window | null = current.ownerDocument.defaultView;
-    const style = view?.getComputedStyle(current);
-    if (style?.display === "none" || style?.visibility === "hidden") {
-      return false;
-    }
-    current = current.parentElement;
-  }
-  return current === overlay;
-}
-
-function focusTargets(overlay: HTMLElement): HTMLElement[] {
-  const candidates = Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      "button, a[href], input, select, textarea, [tabindex]",
-    ),
-  );
-  return candidates.filter((target) => {
-    if (target === overlay || !isVisible(target, overlay)) {
-      return false;
-    }
-    if (
-      "disabled" in target &&
-      Boolean((target as HTMLButtonElement).disabled)
-    ) {
-      return false;
-    }
-    if (!target.hasAttribute("tabindex")) {
-      return true;
-    }
-    const tabIndex = Number.parseInt(target.getAttribute("tabindex") ?? "", 10);
-    return Number.isFinite(tabIndex) && tabIndex >= 0;
-  });
-}
-
-function handleKeydown(event: KeyboardEvent): void {
-  if (!mounted || !expanded.value) {
-    return;
-  }
-  if (event.key === "Escape") {
-    event.preventDefault();
-    closePreview();
-    return;
-  }
-  if (event.key !== "Tab") {
-    return;
-  }
-  const overlay = overlayRef.value;
-  if (overlay === null) {
-    return;
-  }
-  const targets = focusTargets(overlay);
   event.preventDefault();
-  if (targets.length === 0) {
-    overlay.focus();
-    return;
-  }
-  const active = overlay.ownerDocument.activeElement;
-  const index = active instanceof HTMLElement ? targets.indexOf(active) : -1;
-  const nextIndex = event.shiftKey
-    ? index <= 0
-      ? targets.length - 1
-      : index - 1
-    : index < 0 || index === targets.length - 1
-      ? 0
-      : index + 1;
-  targets[nextIndex]?.focus();
+  setExpanded(false);
+  void nextTick(() => {
+    triggerRef.value?.focus({ preventScroll: true });
+  });
 }
 
-function handleBackdropClick(event: MouseEvent): void {
-  if (!mounted || !expanded.value || event.target !== event.currentTarget) {
-    return;
+onMounted(() => {
+  syncThumb();
+  requestAnimationFrame(() => {
+    animateThumb.value = true;
+  });
+  if (modeGroupRef.value && typeof ResizeObserver !== "undefined") {
+    observer = new ResizeObserver(() => {
+      syncThumb();
+    });
+    observer.observe(modeGroupRef.value);
   }
-  closePreview();
-}
+  if (typeof globalThis.document !== "undefined") {
+    globalThis.document.addEventListener("keydown", handleDocumentKeydown);
+  }
+});
 
 onBeforeUnmount(() => {
-  if (expanded.value || pendingRestore) {
-    restoreFocus();
+  observer?.disconnect();
+  observer = undefined;
+  if (typeof globalThis.document !== "undefined") {
+    globalThis.document.removeEventListener("keydown", handleDocumentKeydown);
   }
-  mounted = false;
+});
+
+watch(expanded, async () => {
+  await nextTick();
+  syncThumb();
 });
 </script>
 
 <template>
   <div class="full-preview-shell" :class="{ 'is-expanded': expanded }">
-    <button
-      v-show="!expanded"
-      ref="triggerRef"
-      class="btn btn-sm btn-ghost full-preview-trigger"
-      type="button"
-      @click="openPreview"
-    >
-      完整预览
-    </button>
+    <div class="full-preview-content">
+      <slot />
+    </div>
 
-    <div
-      ref="overlayRef"
-      class="full-preview-overlay"
-      :role="expanded ? 'dialog' : undefined"
-      :aria-modal="expanded ? 'true' : undefined"
-      :aria-labelledby="expanded ? titleId : undefined"
-      tabindex="-1"
-      @keydown="handleKeydown"
-      @click="handleBackdropClick"
-    >
-      <section
-        class="full-preview-panel"
-        :class="
-          expanded ? 'card bg-base-100 text-base-content shadow-xl' : undefined
-        "
+    <div class="island-dock">
+      <div
+        ref="modeGroup"
+        class="dock-mode-group"
+        role="group"
+        aria-label="预览模式"
+        :data-has-thumb="hasThumb ? 'true' : 'false'"
+        :data-animate-thumb="animateThumb ? 'true' : 'false'"
       >
-        <header v-show="expanded" class="full-preview-header">
-          <h2 :id="titleId" class="card-title full-preview-title">
-            完整会员证预览
-          </h2>
-          <button
-            v-if="expanded"
-            ref="closeRef"
-            class="btn btn-sm btn-ghost full-preview-close"
-            type="button"
-            aria-label="关闭完整预览"
-            @click="closePreview"
+        <span
+          v-if="hasThumb"
+          class="dock-thumb"
+          aria-hidden="true"
+          :style="{
+            width: `${thumbWidth}px`,
+            transform: `translateX(${thumbLeft}px)`,
+          }"
+        />
+        <button
+          ref="editBtn"
+          class="dock-mode"
+          type="button"
+          data-preview-mode="edit"
+          :aria-pressed="!expanded"
+          @click="setExpanded(false)"
+        >
+          编辑模式
+        </button>
+        <button
+          ref="trigger"
+          class="full-preview-trigger"
+          type="button"
+          data-preview-mode="full"
+          :aria-pressed="expanded"
+          @click="setExpanded(true)"
+        >
+          <svg
+            aria-hidden="true"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
           >
-            关闭完整预览
-          </button>
-        </header>
-        <div class="full-preview-content">
-          <slot />
-        </div>
-      </section>
+            <path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" />
+          </svg>
+          完整预览
+        </button>
+      </div>
+      <span
+        v-if="$slots['dock-actions']"
+        class="dock-separator"
+        aria-hidden="true"
+      />
+      <slot name="dock-actions" />
     </div>
   </div>
 </template>
@@ -240,71 +158,12 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   display: grid;
   min-width: 0;
-  width: 100%;
-}
-
-.full-preview-trigger {
-  display: none;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  justify-self: end;
-  margin-bottom: 0.5rem;
-}
-
-.full-preview-trigger:focus-visible,
-.full-preview-close:focus-visible {
-  outline: 3px solid hsl(var(--p));
-  outline-offset: 3px;
+  width: min(100%, 720px, max(320px, calc((100svh - 175px) * 1.5)));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .full-preview-shell.is-expanded {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  box-sizing: border-box;
-  overflow: auto;
-  padding: max(1rem, env(safe-area-inset-top))
-    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
-  background: hsl(var(--n));
-}
-
-.full-preview-overlay {
-  display: grid;
-  min-width: 0;
-  min-height: 100%;
-  place-items: center;
-}
-
-.full-preview-panel {
-  box-sizing: border-box;
-  width: min(100%, 60rem);
-  max-width: 100%;
-  min-width: 0;
-  overflow: auto;
-  padding: 1rem;
-  border-radius: 1rem;
-}
-
-.full-preview-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.full-preview-title {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.35;
-}
-
-.full-preview-close {
-  min-width: 44px;
-  min-height: 44px;
-  flex: 0 0 auto;
+  width: min(100%, max(320px, calc((100svh - 160px) * 1.5)));
 }
 
 .full-preview-content {
@@ -312,23 +171,168 @@ onBeforeUnmount(() => {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  margin-top: 1rem;
-  overflow-x: auto;
 }
 
-.full-preview-shell:not(.is-expanded) .full-preview-panel {
-  width: 100%;
-  padding: 0;
-  overflow: visible;
+.island-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(66, 71, 80, 0.78);
+  color: #fff;
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 14px 32px rgba(15, 23, 42, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.full-preview-shell:not(.is-expanded) .full-preview-content {
-  margin-top: 0;
+.dock-mode-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dock-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.dock-mode-group[data-animate-thumb="true"] .dock-thumb {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dock-mode,
+.full-preview-trigger {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.dock-mode[aria-pressed="true"],
+.full-preview-trigger[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.9);
+  color: #18181b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.dock-mode-group[data-has-thumb="true"] .dock-mode[aria-pressed="true"],
+.dock-mode-group[data-has-thumb="true"] .full-preview-trigger[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.dock-mode[aria-pressed="false"]:hover,
+.full-preview-trigger[aria-pressed="false"]:hover {
+  color: #ffffff;
+}
+
+.dock-separator {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+:slotted(.dock-reset) {
+  display: grid;
+  width: 30px;
+  min-height: 30px;
+  place-items: center;
+  border-radius: 999px;
+}
+
+:slotted(.dock-reset:enabled:hover) {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+:slotted(.dock-reset:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dock-mode:focus-visible,
+.full-preview-trigger:focus-visible,
+:slotted(.dock-reset:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .full-preview-shell,
+  .dock-mode-group[data-animate-thumb="true"] .dock-thumb,
+  .dock-mode,
+  .full-preview-trigger {
+    transition: none;
+  }
+}
+
+@media (max-width: 64rem), (pointer: coarse) {
+  .dock-mode,
+  .full-preview-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :slotted(.dock-reset) {
+    width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 64rem) {
-  .full-preview-trigger {
-    display: inline-flex;
+  .full-preview-shell {
+    width: min(100%, 720px);
+  }
+  .full-preview-shell.is-expanded {
+    width: min(100%, max(280px, calc((100svh - 190px) * 1.5)));
+  }
+  .island-dock {
+    bottom: 14px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .island-dock {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(34, 38, 48, 0.84);
+    box-shadow:
+      0 14px 32px rgba(0, 0, 0, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .dock-thumb {
+    background: rgba(244, 245, 247, 0.92);
   }
 }
 </style>

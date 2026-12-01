@@ -1,3 +1,210 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --color-studio: 243 244 246;
+  --color-surface: 255 255 255;
+  --color-surface-subtle: 234 236 240;
+  --color-field: 247 248 250;
+  --color-line: rgba(15, 23, 42, 0.07);
+  --color-ink: 24 24 27;
+  --color-muted: 107 114 128;
+  --color-accent: 82 87 96;
+  --color-accent-hover: 69 74 83;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-studio: 17 19 24;
+    --color-surface: 27 30 37;
+    --color-surface-subtle: 38 42 52;
+    --color-field: 21 24 30;
+    --color-line: rgba(255, 255, 255, 0.09);
+    --color-ink: 244 244 245;
+    --color-muted: 161 168 179;
+    --color-accent: 113 121 136;
+    --color-accent-hover: 131 140 156;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    @apply font-sans antialiased;
+    background-color: rgb(var(--color-studio));
+    color: rgb(var(--color-ink));
+  }
+}
+
+@layer components {
+  .ui-panel {
+    @apply rounded-2xl border shadow-sm;
+    border-color: var(--color-line);
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-ink));
+  }
+
+  .ui-button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    outline-color: rgb(var(--color-accent));
+  }
+
+  .ui-button-secondary {
+    @apply border border-black/10 text-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] enabled:hover:bg-slate-50;
+    background-color: rgb(var(--color-surface));
+  }
+
+  .ui-button-quiet {
+    @apply disabled:hover:bg-transparent;
+    color: rgb(var(--color-ink));
+  }
+
+  .ui-button-quiet:hover {
+    background-color: rgb(var(--color-surface-subtle));
+  }
+
+  .ui-button-capsule-ghost {
+    @apply border border-transparent bg-transparent text-[#525866] shadow-none transition-all enabled:hover:border-black/10 enabled:hover:text-zinc-800 enabled:hover:shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-visible:border-black/10 focus-visible:text-zinc-800 focus-visible:shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+  }
+
+  .ui-button-capsule-ghost:enabled:hover,
+  .ui-button-capsule-ghost:focus-visible {
+    background-color: rgb(var(--color-surface));
+  }
+
+  .ui-button-accent {
+    @apply text-white;
+    background-color: rgb(var(--color-accent));
+  }
+
+  .ui-button-accent:enabled:hover {
+    background-color: rgb(var(--color-accent-hover));
+  }
+
+  .ui-field {
+    @apply min-h-11 min-w-0 rounded-xl border-0 px-3 py-2 text-sm transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    color: rgb(var(--color-ink));
+    outline-color: rgb(var(--color-accent));
+    background: linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
+      inset 0 0 0 1px rgba(15, 23, 42, 0.045),
+      0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .ui-field:focus {
+    background: linear-gradient(180deg, #f3f5f8 0%, #ffffff 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.05),
+      0 0 0 2px rgba(37, 99, 235, 0.25);
+  }
+
+  .ui-field[aria-invalid="true"] {
+    box-shadow:
+      inset 0 1.5px 3px rgba(15, 23, 42, 0.07),
+      inset 0 0 0 1.5px rgba(185, 28, 28, 0.65);
+  }
+
+  .ui-upload {
+    @apply file:mr-2 file:rounded-md file:border-0 file:px-2 file:py-1 file:font-semibold;
+  }
+
+  .ui-upload::file-selector-button {
+    background-color: rgb(var(--color-surface-subtle));
+    color: rgb(var(--color-ink));
+  }
+
+  .ui-range {
+    @apply w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    accent-color: rgb(var(--color-accent));
+    outline-color: rgb(var(--color-accent));
+  }
+
+  .ui-chip {
+    @apply inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-semibold;
+    background-color: rgb(var(--color-surface-subtle));
+    color: rgb(var(--color-muted));
+  }
+
+  .studio-notice {
+    @apply text-xs font-medium leading-snug text-zinc-700;
+  }
+
+  .studio-notice:not(:empty) {
+    @apply rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1.5 shadow-[0_6px_16px_rgba(15,23,42,0.08)] backdrop-blur-md;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-spinner {
+    @apply inline-block shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .ui-button-secondary {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-ink));
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .ui-button-secondary:enabled:hover {
+    background-color: rgb(var(--color-surface-subtle));
+  }
+
+  .ui-button-capsule-ghost {
+    color: rgb(var(--color-muted));
+  }
+
+  .ui-button-capsule-ghost:enabled:hover,
+  .ui-button-capsule-ghost:focus-visible {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgb(var(--color-surface-subtle));
+    color: rgb(var(--color-ink));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  }
+
+  .ui-button-accent {
+    background-color: #4c5360;
+    color: #ffffff;
+  }
+
+  .ui-button-accent:enabled:hover {
+    background-color: #596170;
+  }
+
+  .ui-field {
+    color: rgb(var(--color-ink));
+    background: linear-gradient(180deg, #13161c 0%, #171b23 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .ui-field:focus {
+    background: linear-gradient(180deg, #181c25 0%, #1e232e 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      0 0 0 2px rgba(96, 165, 250, 0.38);
+  }
+
+  .ui-field[aria-invalid="true"] {
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1.5px rgba(248, 113, 113, 0.72);
+  }
+
+  .studio-notice {
+    color: #e4e4e7;
+  }
+
+  .studio-notice:not(:empty) {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(27, 30, 37, 0.9);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  }
+}

@@ -248,9 +248,7 @@ describe("FabricCardCanvas", () => {
     await nextTick();
 
     const section = wrapper.get("section.fabric-card-canvas");
-    expect(section.classes()).toEqual(
-      expect.arrayContaining(["rounded-box", "bg-base-100"]),
-    );
+    expect(section.attributes("aria-disabled")).toBe("false");
     const heading = section.get("h2");
     expect(heading.text()).toBe("会员证预览");
     expect(section.attributes("aria-labelledby")).toBe(
@@ -718,6 +716,122 @@ describe("FabricCardCanvas", () => {
     expect(session.dispose).toHaveBeenCalledTimes(1);
   });
 
+  it("animates shrink-and-blur out before revealing a new template on switch", async () => {
+    vi.useFakeTimers();
+    try {
+      installLayoutFakes();
+      const firstDoc = createCardDocument(currentCardTemplate);
+      const firstReq = createRequest(firstDoc, currentCardTemplate, 1);
+      const wrapper = mountCanvas({
+        document: firstDoc,
+        template: currentCardTemplate,
+        syncRequest: firstReq,
+        controller,
+      });
+      await flushPromises();
+
+      const stage = wrapper.get(".preview-stage");
+      expect(stage.attributes("data-switch-phase")).toBe("idle");
+      expect(wrapper.find("img.switch-snapshot").exists()).toBe(false);
+
+      // Same-template revision update does not trigger the switch animation.
+      const editedDoc = { ...firstDoc, name: "高松 燈" };
+      await wrapper.setProps({
+        document: editedDoc,
+        syncRequest: {
+          revision: 2,
+          kind: "patch",
+          source: "inspector",
+          document: editedDoc,
+          template: currentCardTemplate,
+        },
+      });
+      await flushPromises();
+      expect(stage.attributes("data-switch-phase")).toBe("idle");
+      expect(wrapper.find("img.switch-snapshot").exists()).toBe(false);
+
+      // Prepare old-card bitmap snapshot before switching template.
+      const lower = wrapper.get("canvas.preview-canvas")
+        .element as HTMLCanvasElement;
+      Object.defineProperty(lower, "width", { configurable: true, value: 960 });
+      Object.defineProperty(lower, "height", { configurable: true, value: 640 });
+      vi.spyOn(lower, "toDataURL").mockReturnValue(
+        "data:image/png;base64,OLD_CARD",
+      );
+
+      let resolveSwitchSubmit!: () => void;
+      (session.submit as ReturnType<typeof vi.fn>).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveSwitchSubmit = resolve;
+          }),
+      );
+
+      const legacyDoc = createCardDocument(legacyCardTemplate);
+      await wrapper.setProps({
+        document: legacyDoc,
+        template: legacyCardTemplate,
+        syncRequest: createRequest(legacyDoc, legacyCardTemplate, 3),
+      });
+      await nextTick();
+
+      expect(stage.attributes("data-switch-phase")).toBe("out");
+      expect(wrapper.get("img.switch-snapshot").attributes("src")).toBe(
+        "data:image/png;base64,OLD_CARD",
+      );
+
+      // Even after 160ms elapses, keep blurred snapshot until new canvas settles.
+      vi.advanceTimersByTime(160);
+      await flushPromises();
+      expect(stage.attributes("data-switch-phase")).toBe("out");
+      expect(wrapper.find("img.switch-snapshot").exists()).toBe(true);
+
+      // Settling the canvas drops old snapshot and scales back to idle on rAF.
+      resolveSwitchSubmit();
+      await flushPromises();
+      expect(wrapper.find("img.switch-snapshot").exists()).toBe(false);
+      expect(stage.attributes("data-switch-phase")).toBe("out");
+      flushAnimationFrames();
+      await nextTick();
+      expect(stage.attributes("data-switch-phase")).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips template switch animation timers under prefers-reduced-motion", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("prefers-reduced-motion: reduce"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    const firstDoc = createCardDocument(currentCardTemplate);
+    const wrapper = mountCanvas({
+      document: firstDoc,
+      template: currentCardTemplate,
+      syncRequest: createRequest(firstDoc, currentCardTemplate, 1),
+      controller,
+    });
+    await flushPromises();
+
+    const legacyDoc = createCardDocument(legacyCardTemplate);
+    await wrapper.setProps({
+      document: legacyDoc,
+      template: legacyCardTemplate,
+      syncRequest: createRequest(legacyDoc, legacyCardTemplate, 2),
+    });
+    await flushPromises();
+
+    expect(wrapper.get(".preview-stage").attributes("data-switch-phase")).toBe(
+      "idle",
+    );
+    expect(wrapper.find("img.switch-snapshot").exists()).toBe(false);
+  });
+
   it("keeps sizing and accessibility CSS contracts scoped to declaration blocks", () => {
     const scopedStyle = canvasSource.match(
       /<style\s+scoped>([\s\S]*?)<\/style>/i,
@@ -725,6 +839,9 @@ describe("FabricCardCanvas", () => {
     expect(scopedStyle).toBeTruthy();
     expect(scopedStyle).not.toMatch(/position\s*:\s*(?:fixed|sticky)/i);
     expect(scopedStyle).not.toMatch(/gradient|animation/i);
+    expect(canvasSource).toMatch(
+      /\.preview-stage\[data-switch-phase="out"\]\s*\{[^}]*scale\(0\.9\)[^}]*blur\(10px\)/,
+    );
     expect(canvasSource).toMatch(
       /\.preview-host\s*\{[^}]*width:\s*100%[^}]*aspect-ratio:\s*3\s*\/\s*2/,
     );

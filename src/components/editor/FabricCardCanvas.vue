@@ -64,11 +64,23 @@ const idPrefix = `fabric-card-canvas-${useId()}`;
 const headingId = `${idPrefix}-heading`;
 const summaryId = `${idPrefix}-summary`;
 
+const SWITCH_OUT_MS = 160;
 const hostRef = ref<HTMLElement | null>(null);
 const lowerCanvasRef = ref<HTMLCanvasElement | null>(null);
 const pendingSubmits = ref(0);
 const isMounted = ref(false);
+const switchPhase = ref<"idle" | "out">("idle");
+const switchSnapshotUrl = ref<string | null>(null);
 const busy = computed(() => props.loading === true || pendingSubmits.value > 0);
+const previewHostStyle = computed(() => {
+  const { width, height, radius } = props.template.canvas;
+  const rx = `${((radius / width) * 100).toFixed(4)}%`;
+  const ry = `${((radius / height) * 100).toFixed(4)}%`;
+  return {
+    aspectRatio: `${width} / ${height}`,
+    borderRadius: `${rx} / ${ry}`,
+  };
+});
 
 let canvas: ReturnType<CardCanvasController["createCanvas"]> | undefined;
 let session: CardCanvasSession | undefined;
@@ -76,6 +88,12 @@ let observer: ResizeObserver | undefined;
 let frameId: number | undefined;
 let stopRevisionWatch: (() => void) | undefined;
 let disposeStarted = false;
+let lastSubmittedTemplateId: CardTemplateDefinition["id"] | undefined;
+let switchTimerId: ReturnType<typeof setTimeout> | undefined;
+let switchRevealFrameId: number | undefined;
+let switchRunId = 0;
+let activeSwitchOutDone = false;
+let activeSwitchSettled = false;
 const handledResourceRevisions = new Set<number>();
 
 const summaryLines = computed(() => {
@@ -154,9 +172,98 @@ function notifySubmitFailure(request: CanvasSyncRequest, error: unknown): void {
   notifyResourceError({ revision: request.revision, status });
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof globalThis.window?.matchMedia === "function" &&
+    globalThis.window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function clearSwitchTimers(): void {
+  if (switchTimerId !== undefined) {
+    clearTimeout(switchTimerId);
+    switchTimerId = undefined;
+  }
+  if (switchRevealFrameId !== undefined) {
+    cancelAnimationFrame(switchRevealFrameId);
+    switchRevealFrameId = undefined;
+  }
+}
+
+function captureCanvasSnapshot(): string | null {
+  if (switchSnapshotUrl.value !== null) {
+    return switchSnapshotUrl.value;
+  }
+  const el = lowerCanvasRef.value;
+  if (el === null || el.width <= 0 || el.height <= 0) return null;
+  try {
+    const url = el.toDataURL("image/png");
+    return url && url !== "data:," ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function maybeCompleteTemplateSwitch(runId: number): void {
+  if (
+    !isMounted.value ||
+    runId !== switchRunId ||
+    !activeSwitchOutDone ||
+    !activeSwitchSettled
+  ) {
+    return;
+  }
+  switchSnapshotUrl.value = null;
+  switchRevealFrameId = requestAnimationFrame(() => {
+    switchRevealFrameId = undefined;
+    if (!isMounted.value || runId !== switchRunId) return;
+    switchPhase.value = "idle";
+  });
+}
+
+function startTemplateSwitchTransition(): number {
+  clearSwitchTimers();
+  const runId = ++switchRunId;
+  activeSwitchOutDone = false;
+  activeSwitchSettled = false;
+
+  if (prefersReducedMotion()) {
+    switchSnapshotUrl.value = null;
+    switchPhase.value = "idle";
+    activeSwitchOutDone = true;
+    return runId;
+  }
+
+  switchSnapshotUrl.value = captureCanvasSnapshot();
+  switchPhase.value = "out";
+  switchTimerId = setTimeout(() => {
+    switchTimerId = undefined;
+    if (!isMounted.value || runId !== switchRunId) return;
+    activeSwitchOutDone = true;
+    maybeCompleteTemplateSwitch(runId);
+  }, SWITCH_OUT_MS);
+  return runId;
+}
+
+function resetTemplateSwitch(): void {
+  clearSwitchTimers();
+  switchRunId += 1;
+  switchSnapshotUrl.value = null;
+  switchPhase.value = "idle";
+  activeSwitchOutDone = false;
+  activeSwitchSettled = false;
+}
+
 function submitCurrentRequest(): void {
   const request = toRaw(props.syncRequest);
+  const templateChanged =
+    lastSubmittedTemplateId !== undefined &&
+    lastSubmittedTemplateId !== request.template.id;
+  lastSubmittedTemplateId = request.template.id;
+  const runId = templateChanged ? startTemplateSwitchTransition() : switchRunId;
+
   pendingSubmits.value += 1;
+  let failed = false;
   let submission: Promise<void>;
   try {
     submission = session?.submit(request) ?? Promise.resolve();
@@ -164,16 +271,27 @@ function submitCurrentRequest(): void {
     notifySubmitFailure(request, error);
     pendingSubmits.value -= 1;
     setUpperCanvasAttributes();
+    if (templateChanged) resetTemplateSwitch();
     return;
   }
 
   void Promise.resolve(submission)
     .catch((error: unknown) => {
+      failed = true;
       notifySubmitFailure(request, error);
     })
     .finally(() => {
       pendingSubmits.value = Math.max(0, pendingSubmits.value - 1);
       setUpperCanvasAttributes();
+      if (!isMounted.value || runId !== switchRunId) return;
+      if (failed) {
+        resetTemplateSwitch();
+        return;
+      }
+      if (pendingSubmits.value === 0) {
+        activeSwitchSettled = true;
+        maybeCompleteTemplateSwitch(runId);
+      }
     });
 }
 
@@ -288,6 +406,7 @@ onBeforeUnmount(() => {
   stopRevisionWatch = undefined;
   observer?.disconnect();
   observer = undefined;
+  clearSwitchTimers();
   if (frameId !== undefined) {
     cancelAnimationFrame(frameId);
     frameId = undefined;
@@ -317,17 +436,30 @@ watch(
 
 <template>
   <section
-    class="fabric-card-canvas rounded-box bg-base-100 text-base-content"
+    class="fabric-card-canvas text-ink"
     :aria-labelledby="headingId"
     :aria-busy="busy ? 'true' : undefined"
     :aria-disabled="props.disabled ? 'true' : 'false'"
   >
-    <h2 :id="headingId" class="preview-heading">会员证预览</h2>
-    <div ref="hostRef" class="preview-host">
-      <canvas ref="lowerCanvasRef" class="preview-canvas" aria-hidden="true" />
-      <div v-if="busy" class="loading-overlay" aria-live="polite">
-        <span class="loading loading-spinner loading-md" aria-hidden="true" />
-        <span>正在加载预览…</span>
+    <h2 :id="headingId" class="sr-only">会员证预览</h2>
+    <div class="preview-stage" :data-switch-phase="switchPhase">
+      <div ref="hostRef" class="preview-host" :style="previewHostStyle">
+        <canvas ref="lowerCanvasRef" class="preview-canvas" aria-hidden="true" />
+        <img
+          v-if="switchSnapshotUrl !== null"
+          :src="switchSnapshotUrl"
+          class="switch-snapshot"
+          alt=""
+          aria-hidden="true"
+        />
+        <div
+          v-if="busy && switchSnapshotUrl === null"
+          class="loading-overlay bg-surface/85 text-ink"
+          aria-live="polite"
+        >
+          <span class="ui-spinner size-8 text-accent" aria-hidden="true" />
+          <span>正在加载预览…</span>
+        </div>
       </div>
     </div>
     <p :id="summaryId" class="visually-hidden" data-card-summary>
@@ -341,14 +473,48 @@ watch(
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  overflow: auto;
-  padding: 1rem;
+  color: rgb(var(--color-ink));
 }
 
-.preview-heading {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-  line-height: 1.35;
+.preview-stage {
+  width: 100%;
+  min-width: 0;
+  transform: scale(1);
+  filter: blur(0px);
+  opacity: 1;
+  transform-origin: center center;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.preview-stage[data-switch-phase="out"] {
+  transform: scale(0.9);
+  filter: blur(10px);
+  opacity: 0.5;
+  transition:
+    transform 160ms cubic-bezier(0.4, 0, 1, 1),
+    filter 160ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 160ms ease;
+}
+
+.switch-snapshot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-stage,
+  .preview-stage[data-switch-phase="out"] {
+    transition: none;
+  }
 }
 
 .preview-host {
@@ -360,8 +526,9 @@ watch(
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 0.75rem;
-  background: hsl(var(--b2));
+  border-radius: 4.1667% / 6.25%;
+  background: transparent;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.24), 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
 .preview-canvas {
@@ -385,10 +552,14 @@ watch(
   place-content: center;
   justify-items: center;
   gap: 0.75rem;
+  background-color: rgb(var(--color-surface) / 0.85);
+  color: rgb(var(--color-ink));
   pointer-events: none;
-  background: hsl(var(--b1) / 85%);
-  color: hsl(var(--bc));
   font-weight: 600;
+}
+
+.loading-overlay .ui-spinner {
+  color: rgb(var(--color-accent));
 }
 
 .visually-hidden {
@@ -405,5 +576,11 @@ watch(
 
 .visually-hidden span {
   display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  .preview-host {
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.3);
+  }
 }
 </style>

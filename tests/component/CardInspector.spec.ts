@@ -64,12 +64,13 @@ describe("CardInspector", () => {
     const heading = wrapper.get("h2");
     expect(root.attributes("aria-labelledby")).toBe(heading.attributes("id"));
     expect(heading.text()).toBe("编辑控制台");
-    expect(wrapper.text()).toContain("编辑卡片信息");
+    expect(heading.classes()).toContain("sr-only");
+    expect(wrapper.text()).toContain("卡片信息");
 
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs.map((candidate) => candidate.text())).toEqual([
       "基本信息",
-      "头像调整",
+      "头像位置",
     ]);
     expect(tabs[0].attributes("aria-selected")).toBe("true");
     expect(tabs[1].attributes("aria-selected")).toBe("false");
@@ -98,14 +99,16 @@ describe("CardInspector", () => {
     expect(
       wrapper.find('[role="tabpanel"]').attributes("aria-labelledby"),
     ).toBe(tabs[0].attributes("id"));
-    expect(root.classes()).toEqual(
-      expect.arrayContaining(["card", "border", "bg-base-100"]),
+    expect(root.get('[role="tablist"]').attributes("aria-label")).toBe(
+      "编辑分组",
     );
-    expect(tabs.every((candidate) => candidate.classes("tab"))).toBe(true);
+    expect(tabs.map((candidate) => candidate.attributes("data-state"))).toEqual(
+      ["active", "inactive"],
+    );
     expect(
       wrapper
         .findAll("input[data-field]")
-        .every((input) => input.classes().includes("input-bordered")),
+        .every((input) => input.attributes("type") === "text"),
     ).toBe(true);
   });
 
@@ -230,7 +233,7 @@ describe("CardInspector", () => {
     expect(wrapper.emitted("update-avatar")).toHaveLength(1);
   });
 
-  it("pairs every avatar number with a DaisyUI range and syncs clamped prop values", async () => {
+  it("pairs every avatar number with a labelled range and syncs clamped prop values", async () => {
     const avatar: AvatarTransform = {
       src: "avatar.png",
       left: -120,
@@ -264,13 +267,11 @@ describe("CardInspector", () => {
       step: "0.01",
       value: "0.58",
     });
-    expect(
-      ranges.every(
-        (range) =>
-          range.classes().includes("range") &&
-          range.classes().includes("range-primary"),
-      ),
-    ).toBe(true);
+    expect(ranges.map((range) => range.attributes("aria-label"))).toEqual([
+      "水平位置拉杆",
+      "垂直位置拉杆",
+      "缩放拉杆",
+    ]);
 
     await ranges[0].setValue("-88");
     const emitted = wrapper.emitted("update-avatar")?.[0]?.[0];
@@ -309,7 +310,7 @@ describe("CardInspector", () => {
   it("supports mouse and roving keyboard tab selection with wrapping and focus movement", async () => {
     const wrapper = mountInspector();
     const basicTab = tab(wrapper, "基本信息");
-    const avatarTab = tab(wrapper, "头像调整");
+    const avatarTab = tab(wrapper, "头像位置");
 
     await avatarTab.trigger("click");
     expect(wrapper.emitted("update:activeGroup")).toEqual([["avatar"]]);

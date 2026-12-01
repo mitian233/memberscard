@@ -10,24 +10,22 @@ export const routes = [
   {
     path: "/",
     name: "home",
-    component: () => import("../views/HomeView.vue"),
-  },
-  {
-    path: "/old",
-    name: "old",
-    component: () => import("../views/OldVerView.vue"),
-  },
-  {
-    path: "/editor/current",
-    name: "editor-current",
     component: cardEditorView,
     props: { initialTemplateId: "current" },
   },
   {
-    path: "/editor/legacy",
-    name: "editor-legacy",
+    path: "/old",
+    name: "old",
     component: cardEditorView,
     props: { initialTemplateId: "legacy" },
+  },
+  {
+    path: "/editor/current",
+    redirect: "/",
+  },
+  {
+    path: "/editor/legacy",
+    redirect: "/old",
   },
 ] as const satisfies readonly RouteRecordRaw[];
 

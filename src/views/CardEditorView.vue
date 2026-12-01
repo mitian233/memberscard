@@ -178,14 +178,14 @@ function handleResetAll(): void {
     <template #actions>
       <div class="template-dialog-actions">
         <button
-          class="btn btn-ghost template-dialog-cancel"
+          class="ui-button ui-button-quiet template-dialog-cancel"
           type="button"
           @click="cancelTemplateChange"
         >
           保留当前修改
         </button>
         <button
-          class="btn btn-primary template-dialog-confirm"
+          class="ui-button ui-button-accent template-dialog-confirm"
           type="button"
           @click="confirmTemplateChange"
         >
@@ -211,5 +211,11 @@ function handleResetAll(): void {
 .template-dialog-actions :deep(button:focus-visible) {
   outline: 3px solid #2563eb;
   outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .template-dialog-actions :deep(button:focus-visible) {
+    outline-color: #60a5fa;
+  }
 }
 </style>

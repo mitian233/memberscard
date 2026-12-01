@@ -32,16 +32,13 @@ function templateButtons(wrapper: VueWrapper) {
 }
 
 describe("CardToolbar", () => {
-  it("renders the labelled header, stable template order, pressed state, and visible status", () => {
+  it("renders the labelled switch, stable template order, pressed state, and visible status", () => {
     const wrapper = mountToolbar({ templateId: "legacy", dirty: true });
 
-    const header = wrapper.get("header");
-    expect(header.classes()).toEqual(
-      expect.arrayContaining(["card", "border", "bg-base-100"]),
-    );
-    const toolbar = header.get('[role="toolbar"]');
-    expect(toolbar.classes()).toContain("join");
-    expect(toolbar.attributes("aria-label")).toBe("编辑器工具");
+    expect(wrapper.find("h1").exists()).toBe(false);
+    const toolbar = wrapper.get('[role="toolbar"]');
+    expect(toolbar.findAll("button")).toHaveLength(2);
+    expect(toolbar.attributes("aria-label")).toBe("模板切换");
     expect(templateButtons(wrapper).map((button) => button.text())).toEqual([
       "新版",
       "经典版",
@@ -56,7 +53,9 @@ describe("CardToolbar", () => {
         button.attributes("aria-pressed"),
       ),
     ).toEqual(["false", "true"]);
-    expect(wrapper.get('[role="status"]').classes()).toContain("badge");
+    expect(wrapper.get('[role="status"]').attributes("data-state")).toBe(
+      "dirty",
+    );
     expect(wrapper.get('[role="status"]').text()).toBe("已修改");
     expect(wrapper.get("button[data-reset-all]").text()).toBe("全部重置");
   });

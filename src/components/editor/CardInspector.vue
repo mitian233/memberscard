@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
+import { Label, TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
 import type {
   AvatarTransform,
   CardDocument,
@@ -32,6 +33,8 @@ const idPrefix = `card-inspector-${useId()}`;
 const basicTabRef = useTemplateRef<HTMLButtonElement>("basicTab");
 const avatarTabRef = useTemplateRef<HTMLButtonElement>("avatarTab");
 const fileInputRef = useTemplateRef<HTMLInputElement>("fileInput");
+const pressedSlider = ref<AvatarNumberField | null>(null);
+const draggingSlider = ref<AvatarNumberField | null>(null);
 
 const fieldOrder = [
   "name",
@@ -73,16 +76,6 @@ const visibleFields = computed(() =>
   ),
 );
 
-const selectedPanelId = computed(() => panelId(props.activeGroup));
-
-function tabId(group: InspectorGroup) {
-  return `${idPrefix}-${group}-tab`;
-}
-
-function panelId(group: InspectorGroup) {
-  return `${idPrefix}-${group}-panel`;
-}
-
 function fieldControlId(field: CardField) {
   return `${idPrefix}-field-${field}`;
 }
@@ -99,9 +92,24 @@ function avatarControlId(field: AvatarNumberField) {
   return `${idPrefix}-avatar-${field}`;
 }
 
-function selectGroup(group: InspectorGroup) {
-  if (props.disabled) return;
+function avatarRatio(field: AvatarNumberField): number {
+  const { min, max } = avatarControlConfig[field];
+  const ratio = (props.document.avatar[field] - min) / (max - min);
+  return Math.min(1, Math.max(0, ratio));
+}
+
+function avatarFill(field: AvatarNumberField): string {
+  return `calc(6px + (100% - 12px) * ${avatarRatio(field)})`;
+}
+
+function selectGroup(group: string | number) {
+  if (props.disabled || (group !== "basic" && group !== "avatar")) return;
   emit("update:activeGroup", group);
+}
+
+function handleTabClick(event: MouseEvent, group: InspectorGroup) {
+  // Reka selects on pointer down. A click without it can come from assistive technology.
+  if (event.detail === 0) selectGroup(group);
 }
 
 function focusGroupTab(group: InspectorGroup) {
@@ -113,7 +121,14 @@ function focusGroupTab(group: InspectorGroup) {
 }
 
 function handleTabKeydown(event: KeyboardEvent, group: InspectorGroup) {
-  if (props.disabled) return;
+  if (
+    props.disabled ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return;
 
   let nextGroup: InspectorGroup;
   switch (event.key) {
@@ -188,81 +203,150 @@ function resetAvatar() {
   if (props.disabled) return;
   emit("reset-avatar");
 }
+
+function handleRangePointerDown(field: AvatarNumberField) {
+  if (props.disabled) return;
+  pressedSlider.value = field;
+}
+
+function handleRangePointerMove(field: AvatarNumberField) {
+  if (pressedSlider.value === field) {
+    draggingSlider.value = field;
+  }
+}
+
+function stopRangeDrag() {
+  pressedSlider.value = null;
+  draggingSlider.value = null;
+}
 </script>
 
 <template>
-  <aside
-    class="card card-inspector border border-base-300 bg-base-100 text-base-content shadow-sm"
-    :aria-labelledby="`${idPrefix}-title`"
-  >
-    <div class="card-body inspector-body">
-      <header class="inspector-header">
-        <h2 :id="`${idPrefix}-title`" class="card-title inspector-title">
-          编辑控制台
-        </h2>
-        <p class="inspector-helper text-base-content/60">
-          编辑卡片信息与头像，改动会即时同步到预览。
-        </p>
-      </header>
+  <aside class="card-inspector" :aria-labelledby="`${idPrefix}-title`">
+    <h2 :id="`${idPrefix}-title`" class="sr-only">编辑控制台</h2>
+    <TabsRoot
+      class="inspector-body flex flex-col"
+      :data-active="props.activeGroup"
+      :model-value="props.activeGroup"
+      activation-mode="manual"
+      @update:model-value="selectGroup"
+    >
+      <TabsList class="inspector-tabs" aria-label="编辑分组">
+        <TabsTrigger value="basic" :disabled="props.disabled" as-child>
+          <button
+            ref="basicTab"
+            class="ui-button ui-button-quiet inspector-control inspector-tab"
+            type="button"
+            :tabindex="props.activeGroup === 'basic' ? 0 : -1"
+            @click="handleTabClick($event, 'basic')"
+            @keydown="handleTabKeydown($event, 'basic')"
+          >
+            <svg
+              class="tab-icon"
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+            </svg>
+            <span>基本信息</span>
+            <svg class="tab-fillet right" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M0 0 A14 14 0 0 0 14 14 L0 14 Z"
+                fill="rgb(var(--color-surface))"
+              />
+              <path
+                d="M0 0 A14 14 0 0 0 14 14"
+                fill="none"
+                stroke="var(--color-line)"
+                stroke-width="1"
+              />
+            </svg>
+          </button>
+        </TabsTrigger>
+        <TabsTrigger value="avatar" :disabled="props.disabled" as-child>
+          <button
+            ref="avatarTab"
+            class="ui-button ui-button-quiet inspector-control inspector-tab"
+            type="button"
+            :tabindex="props.activeGroup === 'avatar' ? 0 : -1"
+            @click="handleTabClick($event, 'avatar')"
+            @keydown="handleTabKeydown($event, 'avatar')"
+          >
+            <svg class="tab-fillet left" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M14 0 A14 14 0 0 1 0 14 L14 14 Z"
+                fill="rgb(var(--color-surface))"
+              />
+              <path
+                d="M14 0 A14 14 0 0 1 0 14"
+                fill="none"
+                stroke="var(--color-line)"
+                stroke-width="1"
+              />
+            </svg>
+            <svg
+              class="tab-icon"
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <path
+                d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 3v6m5 0v6m-8 0v6"
+              />
+            </svg>
+            <span>头像位置</span>
+          </button>
+        </TabsTrigger>
+      </TabsList>
 
-      <div
-        class="tabs tabs-boxed inspector-tabs bg-base-200"
-        role="tablist"
-        aria-label="编辑分组"
-      >
-        <button
-          :id="tabId('basic')"
-          ref="basicTab"
-          class="tab inspector-control inspector-tab"
-          :class="{ 'tab-active': props.activeGroup === 'basic' }"
-          type="button"
-          role="tab"
-          :aria-selected="props.activeGroup === 'basic'"
-          :aria-controls="panelId('basic')"
-          :tabindex="props.activeGroup === 'basic' ? 0 : -1"
-          :disabled="props.disabled"
-          @click="selectGroup('basic')"
-          @keydown="handleTabKeydown($event, 'basic')"
-        >
-          基本信息
-        </button>
-        <button
-          :id="tabId('avatar')"
-          ref="avatarTab"
-          class="tab inspector-control inspector-tab"
-          :class="{ 'tab-active': props.activeGroup === 'avatar' }"
-          type="button"
-          role="tab"
-          :aria-selected="props.activeGroup === 'avatar'"
-          :aria-controls="panelId('avatar')"
-          :tabindex="props.activeGroup === 'avatar' ? 0 : -1"
-          :disabled="props.disabled"
-          @click="selectGroup('avatar')"
-          @keydown="handleTabKeydown($event, 'avatar')"
-        >
-          头像调整
-        </button>
-      </div>
-
-      <section
-        :id="selectedPanelId"
-        class="inspector-panel"
-        role="tabpanel"
-        :aria-labelledby="tabId(props.activeGroup)"
-        tabindex="0"
+      <TabsContent
+        :key="props.activeGroup"
+        :value="props.activeGroup"
+        class="inspector-panel bg-surface"
+        as="section"
       >
         <div v-if="props.activeGroup === 'basic'" class="inspector-fields">
+          <div class="inspector-field-heading section-heading">
+            <span>卡片信息</span>
+            <span class="section-hint">也可双击画布编辑</span>
+          </div>
           <div
             v-for="field in visibleFields"
             :key="field"
-            class="form-control inspector-field"
+            class="inspector-field"
           >
-            <div class="inspector-field-heading">
-              <label class="label field-label" :for="fieldControlId(field)">
-                <span class="label-text">{{ fieldLabels[field] }}</span>
-              </label>
+            <div class="field-pill">
+              <Label class="field-label" :for="fieldControlId(field)">
+                {{ fieldLabels[field] }}
+              </Label>
+              <input
+                :id="fieldControlId(field)"
+                class="ui-field inspector-control inspector-input"
+                :data-field="field"
+                type="text"
+                autocomplete="off"
+                :disabled="props.disabled"
+                :value="props.document[field]"
+                :aria-invalid="fieldError(field) ? 'true' : undefined"
+                :aria-describedby="
+                  fieldError(field) ? fieldErrorId(field) : undefined
+                "
+                @input="handleFieldInput(field, $event)"
+              />
               <button
-                class="btn btn-ghost btn-xs inspector-control reset-button"
+                class="ui-button ui-button-capsule-ghost inspector-control reset-button"
                 type="button"
                 :data-reset-field="field"
                 :aria-label="`重置${fieldLabels[field]}`"
@@ -272,25 +356,10 @@ function resetAvatar() {
                 重置
               </button>
             </div>
-            <input
-              :id="fieldControlId(field)"
-              class="input input-bordered inspector-control inspector-input"
-              :class="{ 'input-error': fieldError(field) }"
-              :data-field="field"
-              type="text"
-              autocomplete="off"
-              :disabled="props.disabled"
-              :value="props.document[field]"
-              :aria-invalid="fieldError(field) ? 'true' : undefined"
-              :aria-describedby="
-                fieldError(field) ? fieldErrorId(field) : undefined
-              "
-              @input="handleFieldInput(field, $event)"
-            />
             <p
               v-if="fieldError(field)"
               :id="fieldErrorId(field)"
-              class="label-text-alt text-error field-error"
+              class="field-error"
               role="alert"
               :data-field-error="field"
             >
@@ -300,14 +369,12 @@ function resetAvatar() {
         </div>
 
         <div v-else class="avatar-controls">
-          <div class="form-control inspector-field avatar-file-field">
-            <label class="label field-label" :for="fileInputId()">
-              <span class="label-text">更换头像</span>
-            </label>
+          <div class="inspector-field avatar-upload-field">
+            <Label class="field-label" :for="fileInputId()">更换头像</Label>
             <input
               :id="fileInputId()"
               ref="fileInput"
-              class="file-input file-input-bordered inspector-control inspector-input"
+              class="ui-field ui-upload inspector-control inspector-input"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               :disabled="props.disabled"
@@ -318,32 +385,51 @@ function resetAvatar() {
           <div
             v-for="field in avatarFieldOrder"
             :key="field"
-            class="form-control inspector-field avatar-slider-field"
+            v-memo="[
+              props.document.avatar[field],
+              props.disabled,
+              draggingSlider === field,
+            ]"
+            class="inspector-field avatar-slider-field"
           >
-            <div class="avatar-field-heading">
-              <label class="label field-label" :for="avatarControlId(field)">
-                <span class="label-text">{{ avatarFieldLabels[field] }}</span>
-              </label>
-              <output class="badge badge-ghost badge-sm avatar-value">
-                {{ props.document.avatar[field] }}
-              </output>
-            </div>
+            <Label class="field-label" :for="avatarControlId(field)">
+              {{ avatarFieldLabels[field] }}
+            </Label>
             <div class="avatar-control-pair">
-              <input
-                class="range range-primary range-sm inspector-control avatar-range"
-                type="range"
-                :data-avatar-range="field"
-                :aria-label="`${avatarFieldLabels[field]}拉杆`"
-                :min="avatarControlConfig[field].min"
-                :max="avatarControlConfig[field].max"
-                :step="avatarControlConfig[field].step"
-                :disabled="props.disabled"
-                :value="props.document.avatar[field]"
-                @input="handleAvatarNumberInput(field, $event)"
-              />
+              <div
+                class="slider-well"
+                :data-dragging="draggingSlider === field ? 'true' : 'false'"
+                :data-disabled="props.disabled ? 'true' : 'false'"
+              >
+                <div
+                  class="slider-well-fill"
+                  :style="{ width: avatarFill(field) }"
+                  aria-hidden="true"
+                >
+                  <span class="slider-well-thumb" />
+                </div>
+                <span class="slider-well-mid" aria-hidden="true" />
+                <input
+                  class="ui-range inspector-control avatar-range"
+                  type="range"
+                  :data-avatar-range="field"
+                  :aria-label="`${avatarFieldLabels[field]}拉杆`"
+                  :min="avatarControlConfig[field].min"
+                  :max="avatarControlConfig[field].max"
+                  :step="avatarControlConfig[field].step"
+                  :disabled="props.disabled"
+                  :value="props.document.avatar[field]"
+                  @pointerdown="handleRangePointerDown(field)"
+                  @pointermove="handleRangePointerMove(field)"
+                  @pointerup="stopRangeDrag"
+                  @pointercancel="stopRangeDrag"
+                  @blur="stopRangeDrag"
+                  @input="handleAvatarNumberInput(field, $event)"
+                />
+              </div>
               <input
                 :id="avatarControlId(field)"
-                class="input input-bordered input-sm inspector-control inspector-input avatar-number"
+                class="ui-field inspector-control inspector-input avatar-number"
                 :data-avatar-field="field"
                 type="number"
                 :min="avatarControlConfig[field].min"
@@ -358,7 +444,7 @@ function resetAvatar() {
           </div>
 
           <button
-            class="btn btn-ghost inspector-control reset-avatar-button"
+            class="ui-button ui-button-secondary inspector-control reset-avatar-button"
             type="button"
             data-reset-avatar
             :disabled="props.disabled"
@@ -367,97 +453,223 @@ function resetAvatar() {
             恢复默认头像
           </button>
         </div>
-      </section>
-    </div>
+      </TabsContent>
+    </TabsRoot>
   </aside>
 </template>
 
 <style scoped>
 .card-inspector {
-  min-width: 18rem;
-  border-radius: 1rem;
+  display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
 .inspector-body {
-  gap: 1rem;
-  padding: 1rem;
+  width: 100%;
+  min-width: 0;
+  filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.04));
 }
 
-.inspector-header,
+.inspector-panel {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background-color: rgb(var(--color-surface));
+}
+
+.inspector-body[data-active="basic"] .inspector-panel {
+  border-top-left-radius: 0;
+}
+
+.inspector-body[data-active="avatar"] .inspector-panel {
+  border-top-right-radius: 0;
+}
+
 .inspector-fields,
 .avatar-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.inspector-title,
-.inspector-helper,
-.field-error {
-  margin: 0;
-}
-
-.inspector-title {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.inspector-helper {
-  font-size: 0.875rem;
-  line-height: 1.5;
+  gap: 12px;
 }
 
 .inspector-tabs {
+  position: relative;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: 0;
+  margin-bottom: -1px;
+  padding: 0;
 }
 
-.inspector-control {
-  box-sizing: border-box;
-  min-height: 44px;
+.inspector-tab {
+  position: relative;
+  min-height: 40px;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  color: #525866;
+  font-size: 13px;
 }
 
-.inspector-tab:disabled,
-.reset-button:disabled,
-.reset-avatar-button:disabled,
-.inspector-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.inspector-tab .tab-icon {
+  color: #6b7280;
+}
+
+.inspector-tab[data-state="active"] {
+  border-color: var(--color-line);
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-ink));
+}
+
+.inspector-tab[data-state="active"] .tab-icon {
+  color: #2563eb;
+}
+
+.inspector-tab[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: rgb(var(--color-surface));
+  z-index: 2;
+}
+
+.tab-fillet {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+}
+
+.inspector-tab[data-state="active"] .tab-fillet {
+  display: block;
+}
+
+.tab-fillet.right {
+  right: -14px;
+}
+
+.tab-fillet.left {
+  left: -14px;
 }
 
 .inspector-field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 5px;
+}
+
+.field-pill {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px 0 13px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.field-pill:focus-within {
+  background: linear-gradient(180deg, #f3f5f8 0%, #ffffff 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.field-pill:has(.inspector-input[aria-invalid="true"]) {
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.07),
+    inset 0 0 0 1.5px rgba(185, 28, 28, 0.65);
 }
 
 .inspector-field-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.field-label {
-  min-height: auto;
-  padding: 0;
-  font-size: 0.875rem;
+.section-heading {
+  font-size: 12px;
   font-weight: 600;
+  color: rgb(var(--color-muted));
+}
+.section-hint {
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 400;
+}
+.field-label {
+  color: rgb(var(--color-muted));
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .inspector-input {
   width: 100%;
+  min-height: 36px;
+  padding: 4px 11px;
+  border-color: rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
+.field-pill .inspector-input {
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.field-pill .inspector-input:focus,
+.field-pill .inspector-input:focus-visible {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.inspector-input[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
 .reset-button {
-  min-width: 3.75rem;
-  font-size: 0.8125rem;
+  min-width: 44px;
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 11px;
+  opacity: 0.72;
 }
-
+.field-pill:hover .reset-button,
+.field-pill:focus-within .reset-button {
+  opacity: 1;
+}
 .reset-avatar-button {
   width: 100%;
+  min-height: 36px;
 }
 
 .field-error {
@@ -467,36 +679,198 @@ function resetAvatar() {
   line-height: 1.4;
 }
 
-.inspector-control:focus-visible {
-  outline: 3px solid hsl(var(--p));
+.inspector-control:focus-visible,
+.inspector-panel:focus-visible {
+  outline: 2px solid rgb(var(--color-accent));
   outline-offset: 2px;
-}
-
-.avatar-field-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.avatar-value {
-  min-width: 4.5rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .avatar-control-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
   align-items: center;
-  gap: 0.75rem;
+  gap: 8px;
+}
+
+.slider-well {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.slider-well[data-disabled="true"] {
+  opacity: 0.6;
+}
+
+.slider-well:has(.avatar-range:focus-visible) {
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.slider-well-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.06) 0%,
+    rgba(15, 23, 42, 0.025) 100%
+  );
+  pointer-events: none;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slider-well[data-dragging="true"] .slider-well-fill {
+  transition: none;
+}
+
+.slider-well-thumb {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  transform: translate(50%, -50%);
+  background: #8e95a2;
+}
+
+.slider-well-mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: rgba(15, 23, 42, 0.1);
+  pointer-events: none;
 }
 
 .avatar-range {
+  appearance: none;
+  position: relative;
+  z-index: 1;
   width: 100%;
+  min-height: 40px;
+  margin: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.avatar-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 40px;
+}
+
+.avatar-range::-moz-range-thumb {
+  width: 12px;
+  height: 40px;
+  border: 0;
+}
+
+.avatar-range:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider-well-fill {
+    transition: none;
+  }
 }
 
 .avatar-number {
+  min-height: 40px;
+  padding: 4px 8px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+@media (max-width: 64rem), (pointer: coarse) {
+  .inspector-control {
+    min-height: 44px;
+  }
+  .inspector-input {
+    font-size: 16px;
+  }
+  .avatar-control-pair {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .inspector-body {
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  }
+
+  .inspector-tab {
+    color: rgb(var(--color-muted));
+  }
+
+  .inspector-tab .tab-icon {
+    color: #94a3b8;
+  }
+
+  .inspector-tab[data-state="active"] .tab-icon {
+    color: #60a5fa;
+  }
+
+  .field-pill,
+  .slider-well {
+    background: linear-gradient(180deg, #13161c 0%, #171b23 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .field-pill:focus-within,
+  .slider-well:has(.avatar-range:focus-visible) {
+    background: linear-gradient(180deg, #181c25 0%, #1e232e 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      0 0 0 2px rgba(96, 165, 250, 0.38);
+  }
+
+  .field-pill:has(.inspector-input[aria-invalid="true"]) {
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1.5px rgba(248, 113, 113, 0.72);
+  }
+
+  .section-hint {
+    color: #7d8594;
+  }
+
+  .field-error {
+    color: #f87171;
+  }
+
+  .slider-well-fill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+  }
+
+  .slider-well-thumb {
+    background: #a3acb9;
+  }
+
+  .slider-well-mid {
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 </style>
