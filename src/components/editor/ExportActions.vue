@@ -41,18 +41,19 @@ function requestExport() {
 
 <template>
   <section
-    class="card export-actions border border-base-300 bg-base-100 text-base-content shadow-sm"
+    class="ui-panel export-actions"
     :aria-labelledby="headingId"
   >
-    <div class="card-body export-body">
+    <div class="export-body flex flex-col">
       <div class="export-heading">
-        <h2 :id="headingId" class="card-title export-title">导出图片</h2>
-        <span class="badge badge-ghost badge-sm">PNG · 4×</span>
+        <h2 :id="headingId" class="export-title font-semibold">导出图片</h2>
+        <span class="ui-chip">PNG · 4×</span>
       </div>
 
       <div class="export-controls">
         <button
-          class="btn btn-outline export-action"
+          class="ui-button ui-button-secondary export-action"
+          :aria-busy="props.busy && !props.isExporting ? 'true' : undefined"
           type="button"
           data-action="copy"
           :disabled="copyDisabled"
@@ -63,13 +64,14 @@ function requestExport() {
         >
           <span
             v-if="props.busy && !props.isExporting"
-            class="loading loading-spinner loading-xs"
+            class="ui-spinner size-4"
             aria-hidden="true"
           />
           {{ copyLabel }}
         </button>
         <button
-          class="btn btn-primary export-action"
+          class="ui-button ui-button-accent export-action"
+          :aria-busy="props.busy && props.isExporting ? 'true' : undefined"
           type="button"
           data-action="export"
           :disabled="exportDisabled"
@@ -77,7 +79,7 @@ function requestExport() {
         >
           <span
             v-if="props.busy && props.isExporting"
-            class="loading loading-spinner loading-xs"
+            class="ui-spinner size-4"
             aria-hidden="true"
           />
           {{ exportLabel }}
@@ -87,14 +89,14 @@ function requestExport() {
       <p
         v-if="props.copyUnavailableReason"
         :id="copyHelpId"
-        class="alert alert-warning copy-help"
+        class="copy-help rounded-lg bg-amber-50 text-amber-900"
         data-copy-help
       >
         {{ props.copyUnavailableReason }}
       </p>
 
       <p
-        class="export-status text-base-content/60"
+        class="export-status text-muted"
         role="status"
         aria-live="polite"
         aria-atomic="true"
@@ -151,7 +153,7 @@ function requestExport() {
 }
 
 .export-action:focus-visible {
-  outline: 3px solid hsl(var(--p));
+  outline: 3px solid theme('colors.accent');
   outline-offset: 2px;
 }
 

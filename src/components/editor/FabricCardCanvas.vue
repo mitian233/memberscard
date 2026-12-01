@@ -317,16 +317,16 @@ watch(
 
 <template>
   <section
-    class="fabric-card-canvas rounded-box bg-base-100 text-base-content"
+    class="fabric-card-canvas rounded-2xl bg-surface text-ink"
     :aria-labelledby="headingId"
     :aria-busy="busy ? 'true' : undefined"
     :aria-disabled="props.disabled ? 'true' : 'false'"
   >
-    <h2 :id="headingId" class="preview-heading">会员证预览</h2>
+    <h2 :id="headingId" class="preview-heading font-semibold">会员证预览</h2>
     <div ref="hostRef" class="preview-host">
       <canvas ref="lowerCanvasRef" class="preview-canvas" aria-hidden="true" />
-      <div v-if="busy" class="loading-overlay" aria-live="polite">
-        <span class="loading loading-spinner loading-md" aria-hidden="true" />
+      <div v-if="busy" class="loading-overlay bg-surface/85 text-ink" aria-live="polite">
+        <span class="ui-spinner size-8 text-accent" aria-hidden="true" />
         <span>正在加载预览…</span>
       </div>
     </div>
@@ -361,7 +361,7 @@ watch(
   justify-content: center;
   overflow: hidden;
   border-radius: 0.75rem;
-  background: hsl(var(--b2));
+  background: theme('colors.surface-subtle');
 }
 
 .preview-canvas {
@@ -386,8 +386,6 @@ watch(
   justify-items: center;
   gap: 0.75rem;
   pointer-events: none;
-  background: hsl(var(--b1) / 85%);
-  color: hsl(var(--bc));
   font-weight: 600;
 }
 

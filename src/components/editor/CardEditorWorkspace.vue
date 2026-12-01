@@ -92,13 +92,13 @@ const resourceRecovery = computed(() => {
 const resourceStatusClasses = computed(() => {
   switch (props.resourceStatus.state) {
     case "loading":
-      return ["badge", "badge-info", "badge-outline"];
+      return "rounded-full bg-blue-100 px-3 py-1 text-blue-800";
     case "ready":
-      return ["badge", "badge-success", "badge-outline"];
+      return "rounded-full bg-emerald-100 px-3 py-1 text-emerald-900";
     case "degraded":
-      return ["alert", "alert-warning"];
+      return "w-full rounded-lg bg-amber-50 p-3 text-amber-900";
     case "error":
-      return ["alert", "alert-error"];
+      return "w-full rounded-lg bg-red-50 p-3 text-red-900";
   }
   return [];
 });
@@ -124,11 +124,7 @@ function forwardFieldUpdate(field: CardField, value: string): void {
 </script>
 
 <template>
-  <main
-    class="card-editor-workspace text-neutral-content"
-    data-theme="light"
-    aria-label="会员证编辑器"
-  >
+  <main class="card-editor-workspace text-ink" aria-label="会员证编辑器">
     <div class="editor-toolbar-wrapper">
       <CardToolbar
         :template-id="props.template.id"
@@ -141,7 +137,7 @@ function forwardFieldUpdate(field: CardField, value: string): void {
 
     <div class="editor-workspace-grid">
       <section
-        class="editor-preview-region rounded-box border border-neutral-content/10 bg-neutral-focus shadow-inner"
+        class="editor-preview-region rounded-2xl border border-line bg-slate-200 shadow-inner"
         aria-label="会员证预览"
       >
         <FullPreviewShell>
@@ -181,8 +177,8 @@ function forwardFieldUpdate(field: CardField, value: string): void {
           <p
             class="editor-upload-status"
             :class="{
-              alert: props.uploadMessage,
-              'alert-info': props.uploadMessage,
+              'w-full rounded-lg bg-blue-50 p-3 text-blue-900':
+                props.uploadMessage,
             }"
             data-upload-status
             role="status"
@@ -195,6 +191,7 @@ function forwardFieldUpdate(field: CardField, value: string): void {
             class="editor-resource-status"
             :class="resourceStatusClasses"
             data-resource-status
+            :data-state="props.resourceStatus.state"
             role="status"
             aria-live="polite"
           >
@@ -291,13 +288,7 @@ function forwardFieldUpdate(field: CardField, value: string): void {
 }
 
 .editor-resource-recovery {
-  color: hsl(var(--ec));
-}
-
-.editor-upload-status.alert,
-.editor-resource-status.alert {
-  width: 100%;
-  padding: 0.75rem;
+  color: theme("colors.red.800");
 }
 
 .editor-export-wrapper {

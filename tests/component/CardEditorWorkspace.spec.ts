@@ -332,8 +332,10 @@ describe("CardEditorWorkspace", () => {
         dirty: true,
       });
       const main = wrapper.get("main");
-      expect(main.classes()).toContain("text-neutral-content");
-      expect(main.attributes("data-theme")).toBe("light");
+      expect(main.get(".editor-preview-region").attributes("aria-label")).toBe(
+        "会员证预览",
+      );
+      expect(main.element.tagName).toBe("MAIN");
       expect(wrapper.findAll("main")).toHaveLength(1);
       expect(main.attributes("aria-label")).toBe("会员证编辑器");
       const order = [...main.element.children].map(
@@ -380,9 +382,7 @@ describe("CardEditorWorkspace", () => {
         fieldErrors,
       );
       expect(child(wrapper, "exports").props("canExport")).toBe(true);
-      expect(main.get(".editor-preview-region").classes()).toContain(
-        "rounded-box",
-      );
+      expect(previewRegion.tagName).toBe("SECTION");
     }
   });
 
@@ -521,14 +521,9 @@ describe("CardEditorWorkspace", () => {
     for (const testCase of cases) {
       const wrapper = mountWorkspace({ resourceStatus: testCase.status });
       const resourceRegion = wrapper.get("[data-resource-status]");
-      expect(
-        resourceRegion.classes(
-          testCase.status.state === "error" ||
-            testCase.status.state === "degraded"
-            ? "alert"
-            : "badge",
-        ),
-      ).toBe(true);
+      expect(resourceRegion.attributes("data-state")).toBe(
+        testCase.status.state,
+      );
       expect(resourceRegion.attributes("role")).toBe("status");
       expect(resourceRegion.attributes("aria-live")).toBe("polite");
       expect(resourceRegion.text()).toBe(testCase.message);

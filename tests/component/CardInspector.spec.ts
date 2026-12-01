@@ -98,14 +98,16 @@ describe("CardInspector", () => {
     expect(
       wrapper.find('[role="tabpanel"]').attributes("aria-labelledby"),
     ).toBe(tabs[0].attributes("id"));
-    expect(root.classes()).toEqual(
-      expect.arrayContaining(["card", "border", "bg-base-100"]),
+    expect(root.get('[role="tablist"]').attributes("aria-label")).toBe(
+      "编辑分组",
     );
-    expect(tabs.every((candidate) => candidate.classes("tab"))).toBe(true);
+    expect(tabs.map((candidate) => candidate.attributes("data-state"))).toEqual(
+      ["active", "inactive"],
+    );
     expect(
       wrapper
         .findAll("input[data-field]")
-        .every((input) => input.classes().includes("input-bordered")),
+        .every((input) => input.attributes("type") === "text"),
     ).toBe(true);
   });
 
@@ -230,7 +232,7 @@ describe("CardInspector", () => {
     expect(wrapper.emitted("update-avatar")).toHaveLength(1);
   });
 
-  it("pairs every avatar number with a DaisyUI range and syncs clamped prop values", async () => {
+  it("pairs every avatar number with a labelled range and syncs clamped prop values", async () => {
     const avatar: AvatarTransform = {
       src: "avatar.png",
       left: -120,
@@ -264,13 +266,11 @@ describe("CardInspector", () => {
       step: "0.01",
       value: "0.58",
     });
-    expect(
-      ranges.every(
-        (range) =>
-          range.classes().includes("range") &&
-          range.classes().includes("range-primary"),
-      ),
-    ).toBe(true);
+    expect(ranges.map((range) => range.attributes("aria-label"))).toEqual([
+      "水平位置拉杆",
+      "垂直位置拉杆",
+      "缩放拉杆",
+    ]);
 
     await ranges[0].setValue("-88");
     const emitted = wrapper.emitted("update-avatar")?.[0]?.[0];

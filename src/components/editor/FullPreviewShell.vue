@@ -1,237 +1,103 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from "vue";
+import { ref, useId, watch } from "vue";
+import {
+  DialogClose,
+  DialogContent,
+  DialogOverlay,
+  DialogRoot,
+  DialogTitle,
+} from "reka-ui";
+import { moveDialogTabFocus, useDialogOpener } from "./dialogFocus";
 
 const emit = defineEmits<{
   open: [];
   close: [];
 }>();
 
-let titleSequence = 0;
-function createTitleId(): string {
-  titleSequence += 1;
-  return `full-preview-title-${titleSequence}`;
-}
-
-const titleId = createTitleId();
 const expanded = ref(false);
-const triggerRef = ref<HTMLButtonElement | null>(null);
-const closeRef = ref<HTMLButtonElement | null>(null);
-const overlayRef = ref<HTMLElement | null>(null);
-let opener: HTMLElement | null = null;
-let pendingRestore = false;
-let mounted = true;
-let closeSent = false;
+const titleId = useId();
+const trigger = ref<HTMLButtonElement | null>(null);
+const closeButton = ref<HTMLButtonElement | null>(null);
+useDialogOpener(
+  () => expanded.value,
+  () => trigger.value,
+);
 
-function getDocument(): Document | null {
-  try {
-    return typeof document === "undefined" ? null : document;
-  } catch {
-    return null;
-  }
+function updateOpen(open: boolean) {
+  if (open === expanded.value) return;
+  expanded.value = open;
+  if (open) emit("open");
+  else emit("close");
 }
 
-function captureOpener(): void {
-  const currentDocument = getDocument();
-  const active = currentDocument?.activeElement;
-  opener =
-    typeof HTMLElement !== "undefined" &&
-    active instanceof HTMLElement &&
-    active !== currentDocument?.body &&
-    active !== currentDocument?.documentElement
-      ? active
-      : triggerRef.value;
-}
+watch(
+  expanded,
+  (open) => {
+    if (open) closeButton.value?.focus({ preventScroll: true });
+  },
+  { flush: "post" },
+);
 
-function restoreFocus(): void {
-  const previous = opener;
-  opener = null;
-  pendingRestore = false;
-  if (previous === null || !previous.isConnected) {
-    return;
-  }
-  try {
-    previous.focus();
-  } catch {
-    // Focus restoration is best effort when the host removes the opener.
-  }
+function handleTab(event: KeyboardEvent) {
+  if (expanded.value) moveDialogTabFocus(event);
 }
-
-async function focusCloseButton(): Promise<void> {
-  await nextTick();
-  if (!mounted || !expanded.value) {
-    return;
-  }
-  try {
-    closeRef.value?.focus();
-  } catch {
-    // Hosts may remove the shell between state transition and the tick.
-  }
-}
-
-function openPreview(): void {
-  if (!mounted || expanded.value) {
-    return;
-  }
-  captureOpener();
-  closeSent = false;
-  pendingRestore = false;
-  expanded.value = true;
-  emit("open");
-  void focusCloseButton();
-}
-
-function closePreview(): void {
-  if (!mounted || !expanded.value || closeSent) {
-    return;
-  }
-  closeSent = true;
-  expanded.value = false;
-  pendingRestore = true;
-  emit("close");
-  void nextTick().then(() => {
-    if (mounted) {
-      restoreFocus();
-    }
-  });
-}
-
-function isVisible(target: HTMLElement, overlay: HTMLElement): boolean {
-  let current: HTMLElement | null = target;
-  while (current !== null && current !== overlay) {
-    if (current.hidden || current.getAttribute("aria-hidden") === "true") {
-      return false;
-    }
-    const view: Window | null = current.ownerDocument.defaultView;
-    const style = view?.getComputedStyle(current);
-    if (style?.display === "none" || style?.visibility === "hidden") {
-      return false;
-    }
-    current = current.parentElement;
-  }
-  return current === overlay;
-}
-
-function focusTargets(overlay: HTMLElement): HTMLElement[] {
-  const candidates = Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      "button, a[href], input, select, textarea, [tabindex]",
-    ),
-  );
-  return candidates.filter((target) => {
-    if (target === overlay || !isVisible(target, overlay)) {
-      return false;
-    }
-    if (
-      "disabled" in target &&
-      Boolean((target as HTMLButtonElement).disabled)
-    ) {
-      return false;
-    }
-    if (!target.hasAttribute("tabindex")) {
-      return true;
-    }
-    const tabIndex = Number.parseInt(target.getAttribute("tabindex") ?? "", 10);
-    return Number.isFinite(tabIndex) && tabIndex >= 0;
-  });
-}
-
-function handleKeydown(event: KeyboardEvent): void {
-  if (!mounted || !expanded.value) {
-    return;
-  }
-  if (event.key === "Escape") {
-    event.preventDefault();
-    closePreview();
-    return;
-  }
-  if (event.key !== "Tab") {
-    return;
-  }
-  const overlay = overlayRef.value;
-  if (overlay === null) {
-    return;
-  }
-  const targets = focusTargets(overlay);
-  event.preventDefault();
-  if (targets.length === 0) {
-    overlay.focus();
-    return;
-  }
-  const active = overlay.ownerDocument.activeElement;
-  const index = active instanceof HTMLElement ? targets.indexOf(active) : -1;
-  const nextIndex = event.shiftKey
-    ? index <= 0
-      ? targets.length - 1
-      : index - 1
-    : index < 0 || index === targets.length - 1
-      ? 0
-      : index + 1;
-  targets[nextIndex]?.focus();
-}
-
-function handleBackdropClick(event: MouseEvent): void {
-  if (!mounted || !expanded.value || event.target !== event.currentTarget) {
-    return;
-  }
-  closePreview();
-}
-
-onBeforeUnmount(() => {
-  if (expanded.value || pendingRestore) {
-    restoreFocus();
-  }
-  mounted = false;
-});
 </script>
 
 <template>
   <div class="full-preview-shell" :class="{ 'is-expanded': expanded }">
-    <button
-      v-show="!expanded"
-      ref="triggerRef"
-      class="btn btn-sm btn-ghost full-preview-trigger"
-      type="button"
-      @click="openPreview"
-    >
-      完整预览
-    </button>
-
-    <div
-      ref="overlayRef"
-      class="full-preview-overlay"
-      :role="expanded ? 'dialog' : undefined"
-      :aria-modal="expanded ? 'true' : undefined"
-      :aria-labelledby="expanded ? titleId : undefined"
-      tabindex="-1"
-      @keydown="handleKeydown"
-      @click="handleBackdropClick"
-    >
-      <section
-        class="full-preview-panel"
-        :class="
-          expanded ? 'card bg-base-100 text-base-content shadow-xl' : undefined
-        "
+    <DialogRoot :open="expanded" @update:open="updateOpen">
+      <button
+        v-show="!expanded"
+        ref="trigger"
+        class="ui-button ui-button-quiet full-preview-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        :aria-expanded="expanded"
+        @click="updateOpen(true)"
       >
-        <header v-show="expanded" class="full-preview-header">
-          <h2 :id="titleId" class="card-title full-preview-title">
-            完整会员证预览
-          </h2>
-          <button
-            v-if="expanded"
-            ref="closeRef"
-            class="btn btn-sm btn-ghost full-preview-close"
-            type="button"
-            aria-label="关闭完整预览"
-            @click="closePreview"
-          >
-            关闭完整预览
-          </button>
-        </header>
-        <div class="full-preview-content">
-          <slot />
-        </div>
-      </section>
-    </div>
+        完整预览
+      </button>
+
+      <DialogOverlay class="absolute inset-0" @click.self="updateOpen(false)" />
+      <DialogContent
+        force-mount
+        class="full-preview-overlay relative"
+        :role="expanded ? 'dialog' : undefined"
+        :aria-modal="expanded ? 'true' : undefined"
+        :aria-labelledby="expanded ? titleId : undefined"
+        :aria-describedby="undefined"
+        :tabindex="expanded ? -1 : undefined"
+        @click.self="updateOpen(false)"
+        @escape-key-down.prevent="updateOpen(false)"
+        @close-auto-focus.prevent
+        @keydown.capture="handleTab"
+      >
+        <section
+          class="full-preview-panel"
+          :class="{ 'bg-surface text-ink shadow-xl': expanded }"
+          @keydown.tab="!expanded && $event.stopPropagation()"
+        >
+          <header v-show="expanded" class="full-preview-header">
+            <DialogTitle :id="titleId" class="full-preview-title font-semibold"
+              >完整会员证预览</DialogTitle
+            >
+            <DialogClose v-if="expanded" as-child>
+              <button
+                ref="closeButton"
+                class="ui-button ui-button-quiet full-preview-close"
+                type="button"
+                aria-label="关闭完整预览"
+              >
+                关闭完整预览
+              </button>
+            </DialogClose>
+          </header>
+          <div class="full-preview-content">
+            <slot />
+          </div>
+        </section>
+      </DialogContent>
+    </DialogRoot>
   </div>
 </template>
 
@@ -255,7 +121,7 @@ onBeforeUnmount(() => {
 
 .full-preview-trigger:focus-visible,
 .full-preview-close:focus-visible {
-  outline: 3px solid hsl(var(--p));
+  outline: 3px solid theme("colors.accent");
   outline-offset: 3px;
 }
 
@@ -268,7 +134,7 @@ onBeforeUnmount(() => {
   padding: max(1rem, env(safe-area-inset-top))
     max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
-  background: hsl(var(--n));
+  background: theme("colors.slate.900");
 }
 
 .full-preview-overlay {

@@ -87,70 +87,55 @@ afterEach(async () => {
   }
 });
 
-describe("internal Fabric editor routes", () => {
-  it("exports exactly four named paths and preserves existing lazy route loaders", () => {
+describe("Fabric editor routes", () => {
+  it("routes / and /old directly to CardEditorView and redirects legacy /editor/* URLs", () => {
     expect(router).toBeDefined();
     expect(router.options.routes).toBe(routes);
     expect(routerSource).toMatch(
       /createWebHistory\(\s*import\.meta\.env\.BASE_URL\s*\)/,
     );
     expect(routerSource).not.toMatch(/createMemoryHistory\s*\(/);
-    expect(routes.map((route) => [route.path, route.name])).toEqual([
-      ["/", "home"],
-      ["/old", "old"],
-      ["/editor/current", "editor-current"],
-      ["/editor/legacy", "editor-legacy"],
+    expect(routes.map((route) => route.path)).toEqual([
+      "/",
+      "/old",
+      "/editor/current",
+      "/editor/legacy",
     ]);
 
     const home = routes[0];
     const old = routes[1];
-    expect(home.alias).toBeUndefined();
-    expect(home.props).toBeUndefined();
-    expect(home.beforeEnter).toBeUndefined();
-    expect(home.children).toBeUndefined();
-    expect(home.redirect).toBeUndefined();
-    expect(old.alias).toBeUndefined();
-    expect(old.props).toBeUndefined();
-    expect(old.beforeEnter).toBeUndefined();
-    expect(old.children).toBeUndefined();
-    expect(old.redirect).toBeUndefined();
+    expect(home.name).toBe("home");
+    expect(old.name).toBe("old");
     expect(home.component).toBeTypeOf("function");
-    expect(old.component).toBeTypeOf("function");
-    expect(home.component?.toString()).toContain("HomeView.vue");
-    expect(old.component?.toString()).toContain("OldVerView.vue");
+    expect(home.component).toBe(old.component);
+    expect(home.props).toEqual({ initialTemplateId: "current" });
+    expect(old.props).toEqual({ initialTemplateId: "legacy" });
+    expect(home.redirect).toBeUndefined();
+    expect(old.redirect).toBeUndefined();
 
-    const current = routes[2];
-    const legacy = routes[3];
-    expect(current.component).toBe(legacy.component);
-    expect(current.props).toEqual({ initialTemplateId: "current" });
-    expect(legacy.props).toEqual({ initialTemplateId: "legacy" });
-    expect(current.alias).toBeUndefined();
-    expect(current.beforeEnter).toBeUndefined();
-    expect(current.children).toBeUndefined();
-    expect(current.redirect).toBeUndefined();
-    expect(legacy.alias).toBeUndefined();
-    expect(legacy.beforeEnter).toBeUndefined();
-    expect(legacy.children).toBeUndefined();
-    expect(legacy.redirect).toBeUndefined();
+    const editorCurrent = routes[2];
+    const editorLegacy = routes[3];
+    expect(editorCurrent.redirect).toBe("/");
+    expect(editorLegacy.redirect).toBe("/old");
   });
 
-  it("resolves current and legacy route props exactly", () => {
+  it("resolves / and /old route props exactly", () => {
     const testRouter = memoryRouter();
-    const current = testRouter.resolve("/editor/current");
-    const legacy = testRouter.resolve("/editor/legacy");
+    const home = testRouter.resolve("/");
+    const old = testRouter.resolve("/old");
 
-    expect(current.name).toBe("editor-current");
-    expect(current.matched.at(-1)?.props.default).toEqual({
+    expect(home.name).toBe("home");
+    expect(home.matched.at(-1)?.props.default).toEqual({
       initialTemplateId: "current",
     });
-    expect(legacy.name).toBe("editor-legacy");
-    expect(legacy.matched.at(-1)?.props.default).toEqual({
+    expect(old.name).toBe("old");
+    expect(old.matched.at(-1)?.props.default).toEqual({
       initialTemplateId: "legacy",
     });
   });
 
-  it("mounts CardEditorView through RouterView with typed Canvas stub for both templates", async () => {
-    const current = await mountAt("/editor/current");
+  it("mounts CardEditorView through RouterView with typed Canvas stub for / and /old", async () => {
+    const current = await mountAt("/");
     expect(current.wrapper.find("[data-router-canvas]").exists()).toBe(true);
     expect(
       current.wrapper
@@ -164,7 +149,7 @@ describe("internal Fabric editor routes", () => {
     ).toBe("false");
 
     await current.wrapper.unmount();
-    const legacy = await mountAt("/editor/legacy");
+    const legacy = await mountAt("/old");
     expect(
       legacy.wrapper.get('[data-template="legacy"]').attributes("aria-pressed"),
     ).toBe("true");
@@ -175,23 +160,13 @@ describe("internal Fabric editor routes", () => {
     ).toBe("false");
   });
 
-  it("supports direct memory-history entries for both editor URLs", async () => {
-    for (const [path, activeTemplate] of [
-      ["/editor/current", "current"],
-      ["/editor/legacy", "legacy"],
+  it("redirects /editor/current and /editor/legacy to / and /old", async () => {
+    for (const [entryPath, finalPath, activeTemplate] of [
+      ["/editor/current", "/", "current"],
+      ["/editor/legacy", "/old", "legacy"],
     ] as const) {
-      const testRouter = memoryRouter(path);
-      const wrapper = mount(RouterView, {
-        attachTo: document.body,
-        global: {
-          plugins: [testRouter],
-        },
-      });
-      wrappers.push(wrapper);
-      await testRouter.isReady();
-      await nextTick();
-      await flushPromises();
-      expect(testRouter.currentRoute.value.path).toBe(path);
+      const { router: testRouter, wrapper } = await mountAt(entryPath);
+      expect(testRouter.currentRoute.value.path).toBe(finalPath);
       expect(
         wrapper
           .get(`[data-template="${activeTemplate}"]`)

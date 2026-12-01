@@ -24,19 +24,25 @@ function resetAll() {
 </script>
 
 <template>
-  <header
-    class="card card-toolbar border border-base-300 bg-base-100 text-base-content shadow-sm"
-  >
-    <div class="card-body toolbar-layout">
+  <header class="ui-panel card-toolbar">
+    <div class="toolbar-layout">
       <div class="toolbar-heading">
-        <h1 class="card-title toolbar-title">买够会员证编辑器</h1>
-        <p class="toolbar-helper text-base-content/60">It's MyGO!!!!!</p>
+        <h1 class="toolbar-title font-semibold">买够会员证编辑器</h1>
+        <p class="toolbar-helper text-muted">It's MyGO!!!!!</p>
       </div>
 
-      <div class="join toolbar-controls" role="toolbar" aria-label="编辑器工具">
+      <div
+        class="toolbar-controls gap-1 rounded-xl bg-surface-subtle p-1"
+        role="toolbar"
+        aria-label="编辑器工具"
+      >
         <button
-          class="btn join-item toolbar-control toolbar-template"
-          :class="props.templateId === 'current' ? 'btn-primary' : 'btn-ghost'"
+          class="ui-button toolbar-control toolbar-template"
+          :class="
+            props.templateId === 'current'
+              ? 'ui-button-accent'
+              : 'ui-button-quiet'
+          "
           type="button"
           data-template="current"
           :aria-pressed="props.templateId === 'current'"
@@ -46,8 +52,12 @@ function resetAll() {
           新版
         </button>
         <button
-          class="btn join-item toolbar-control toolbar-template"
-          :class="props.templateId === 'legacy' ? 'btn-primary' : 'btn-ghost'"
+          class="ui-button toolbar-control toolbar-template"
+          :class="
+            props.templateId === 'legacy'
+              ? 'ui-button-accent'
+              : 'ui-button-quiet'
+          "
           type="button"
           data-template="legacy"
           :aria-pressed="props.templateId === 'legacy'"
@@ -57,7 +67,7 @@ function resetAll() {
           经典版
         </button>
         <button
-          class="btn btn-ghost join-item toolbar-control toolbar-reset"
+          class="ui-button ui-button-quiet toolbar-control toolbar-reset"
           type="button"
           data-reset-all
           :disabled="props.busy"
@@ -68,8 +78,9 @@ function resetAll() {
       </div>
 
       <p
-        class="badge toolbar-status"
-        :class="props.dirty ? 'badge-primary' : 'badge-ghost'"
+        class="ui-chip toolbar-status"
+        :class="{ 'bg-blue-100 text-blue-800': props.dirty }"
+        :data-state="props.dirty ? 'dirty' : 'clean'"
         role="status"
       >
         {{ props.dirty ? "已修改" : "默认状态" }}
@@ -119,7 +130,6 @@ function resetAll() {
   display: flex;
   flex-wrap: wrap;
   justify-self: end;
-  overflow: hidden;
 }
 
 .toolbar-control {
@@ -133,7 +143,7 @@ function resetAll() {
 }
 
 .toolbar-control:focus-visible {
-  outline: 3px solid hsl(var(--p));
+  outline: 3px solid theme("colors.accent");
   outline-offset: 2px;
 }
 

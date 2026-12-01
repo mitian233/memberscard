@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId, useTemplateRef } from "vue";
+import { Label, TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
 import type {
   AvatarTransform,
   CardDocument,
@@ -73,16 +74,6 @@ const visibleFields = computed(() =>
   ),
 );
 
-const selectedPanelId = computed(() => panelId(props.activeGroup));
-
-function tabId(group: InspectorGroup) {
-  return `${idPrefix}-${group}-tab`;
-}
-
-function panelId(group: InspectorGroup) {
-  return `${idPrefix}-${group}-panel`;
-}
-
 function fieldControlId(field: CardField) {
   return `${idPrefix}-field-${field}`;
 }
@@ -99,9 +90,14 @@ function avatarControlId(field: AvatarNumberField) {
   return `${idPrefix}-avatar-${field}`;
 }
 
-function selectGroup(group: InspectorGroup) {
-  if (props.disabled) return;
+function selectGroup(group: string | number) {
+  if (props.disabled || (group !== "basic" && group !== "avatar")) return;
   emit("update:activeGroup", group);
+}
+
+function handleTabClick(event: MouseEvent, group: InspectorGroup) {
+  // Reka selects on pointer down. A click without it can come from assistive technology.
+  if (event.detail === 0) selectGroup(group);
 }
 
 function focusGroupTab(group: InspectorGroup) {
@@ -113,7 +109,14 @@ function focusGroupTab(group: InspectorGroup) {
 }
 
 function handleTabKeydown(event: KeyboardEvent, group: InspectorGroup) {
-  if (props.disabled) return;
+  if (
+    props.disabled ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return;
 
   let nextGroup: InspectorGroup;
   switch (event.key) {
@@ -191,78 +194,70 @@ function resetAvatar() {
 </script>
 
 <template>
-  <aside
-    class="card card-inspector border border-base-300 bg-base-100 text-base-content shadow-sm"
-    :aria-labelledby="`${idPrefix}-title`"
-  >
-    <div class="card-body inspector-body">
+  <aside class="ui-panel card-inspector" :aria-labelledby="`${idPrefix}-title`">
+    <TabsRoot
+      class="inspector-body flex flex-col"
+      :model-value="props.activeGroup"
+      activation-mode="manual"
+      @update:model-value="selectGroup"
+    >
       <header class="inspector-header">
-        <h2 :id="`${idPrefix}-title`" class="card-title inspector-title">
+        <h2 :id="`${idPrefix}-title`" class="inspector-title font-semibold">
           编辑控制台
         </h2>
-        <p class="inspector-helper text-base-content/60">
+        <p class="inspector-helper text-muted">
           编辑卡片信息与头像，改动会即时同步到预览。
         </p>
       </header>
 
-      <div
-        class="tabs tabs-boxed inspector-tabs bg-base-200"
-        role="tablist"
+      <TabsList
+        class="inspector-tabs rounded-xl bg-surface-subtle"
         aria-label="编辑分组"
       >
-        <button
-          :id="tabId('basic')"
-          ref="basicTab"
-          class="tab inspector-control inspector-tab"
-          :class="{ 'tab-active': props.activeGroup === 'basic' }"
-          type="button"
-          role="tab"
-          :aria-selected="props.activeGroup === 'basic'"
-          :aria-controls="panelId('basic')"
-          :tabindex="props.activeGroup === 'basic' ? 0 : -1"
-          :disabled="props.disabled"
-          @click="selectGroup('basic')"
-          @keydown="handleTabKeydown($event, 'basic')"
-        >
-          基本信息
-        </button>
-        <button
-          :id="tabId('avatar')"
-          ref="avatarTab"
-          class="tab inspector-control inspector-tab"
-          :class="{ 'tab-active': props.activeGroup === 'avatar' }"
-          type="button"
-          role="tab"
-          :aria-selected="props.activeGroup === 'avatar'"
-          :aria-controls="panelId('avatar')"
-          :tabindex="props.activeGroup === 'avatar' ? 0 : -1"
-          :disabled="props.disabled"
-          @click="selectGroup('avatar')"
-          @keydown="handleTabKeydown($event, 'avatar')"
-        >
-          头像调整
-        </button>
-      </div>
+        <TabsTrigger value="basic" :disabled="props.disabled" as-child>
+          <button
+            ref="basicTab"
+            class="ui-button ui-button-quiet inspector-control inspector-tab data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:shadow-sm"
+            type="button"
+            :tabindex="props.activeGroup === 'basic' ? 0 : -1"
+            @click="handleTabClick($event, 'basic')"
+            @keydown="handleTabKeydown($event, 'basic')"
+          >
+            基本信息
+          </button>
+        </TabsTrigger>
+        <TabsTrigger value="avatar" :disabled="props.disabled" as-child>
+          <button
+            ref="avatarTab"
+            class="ui-button ui-button-quiet inspector-control inspector-tab data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:shadow-sm"
+            type="button"
+            :tabindex="props.activeGroup === 'avatar' ? 0 : -1"
+            @click="handleTabClick($event, 'avatar')"
+            @keydown="handleTabKeydown($event, 'avatar')"
+          >
+            头像调整
+          </button>
+        </TabsTrigger>
+      </TabsList>
 
-      <section
-        :id="selectedPanelId"
+      <TabsContent
+        :key="props.activeGroup"
+        :value="props.activeGroup"
         class="inspector-panel"
-        role="tabpanel"
-        :aria-labelledby="tabId(props.activeGroup)"
-        tabindex="0"
+        as="section"
       >
         <div v-if="props.activeGroup === 'basic'" class="inspector-fields">
           <div
             v-for="field in visibleFields"
             :key="field"
-            class="form-control inspector-field"
+            class="inspector-field"
           >
             <div class="inspector-field-heading">
-              <label class="label field-label" :for="fieldControlId(field)">
-                <span class="label-text">{{ fieldLabels[field] }}</span>
-              </label>
+              <Label class="field-label" :for="fieldControlId(field)">
+                {{ fieldLabels[field] }}
+              </Label>
               <button
-                class="btn btn-ghost btn-xs inspector-control reset-button"
+                class="ui-button ui-button-quiet inspector-control reset-button"
                 type="button"
                 :data-reset-field="field"
                 :aria-label="`重置${fieldLabels[field]}`"
@@ -274,8 +269,7 @@ function resetAvatar() {
             </div>
             <input
               :id="fieldControlId(field)"
-              class="input input-bordered inspector-control inspector-input"
-              :class="{ 'input-error': fieldError(field) }"
+              class="ui-field inspector-control inspector-input"
               :data-field="field"
               type="text"
               autocomplete="off"
@@ -290,7 +284,7 @@ function resetAvatar() {
             <p
               v-if="fieldError(field)"
               :id="fieldErrorId(field)"
-              class="label-text-alt text-error field-error"
+              class="field-error"
               role="alert"
               :data-field-error="field"
             >
@@ -300,14 +294,12 @@ function resetAvatar() {
         </div>
 
         <div v-else class="avatar-controls">
-          <div class="form-control inspector-field avatar-file-field">
-            <label class="label field-label" :for="fileInputId()">
-              <span class="label-text">更换头像</span>
-            </label>
+          <div class="inspector-field avatar-upload-field">
+            <Label class="field-label" :for="fileInputId()">更换头像</Label>
             <input
               :id="fileInputId()"
               ref="fileInput"
-              class="file-input file-input-bordered inspector-control inspector-input"
+              class="ui-field ui-upload inspector-control inspector-input"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               :disabled="props.disabled"
@@ -318,19 +310,20 @@ function resetAvatar() {
           <div
             v-for="field in avatarFieldOrder"
             :key="field"
-            class="form-control inspector-field avatar-slider-field"
+            v-memo="[props.document.avatar[field], props.disabled]"
+            class="inspector-field avatar-slider-field"
           >
             <div class="avatar-field-heading">
-              <label class="label field-label" :for="avatarControlId(field)">
-                <span class="label-text">{{ avatarFieldLabels[field] }}</span>
-              </label>
-              <output class="badge badge-ghost badge-sm avatar-value">
+              <Label class="field-label" :for="avatarControlId(field)">
+                {{ avatarFieldLabels[field] }}
+              </Label>
+              <output class="ui-chip avatar-value">
                 {{ props.document.avatar[field] }}
               </output>
             </div>
             <div class="avatar-control-pair">
               <input
-                class="range range-primary range-sm inspector-control avatar-range"
+                class="ui-range inspector-control avatar-range"
                 type="range"
                 :data-avatar-range="field"
                 :aria-label="`${avatarFieldLabels[field]}拉杆`"
@@ -343,7 +336,7 @@ function resetAvatar() {
               />
               <input
                 :id="avatarControlId(field)"
-                class="input input-bordered input-sm inspector-control inspector-input avatar-number"
+                class="ui-field inspector-control inspector-input avatar-number"
                 :data-avatar-field="field"
                 type="number"
                 :min="avatarControlConfig[field].min"
@@ -358,7 +351,7 @@ function resetAvatar() {
           </div>
 
           <button
-            class="btn btn-ghost inspector-control reset-avatar-button"
+            class="ui-button ui-button-secondary inspector-control reset-avatar-button"
             type="button"
             data-reset-avatar
             :disabled="props.disabled"
@@ -367,8 +360,8 @@ function resetAvatar() {
             恢复默认头像
           </button>
         </div>
-      </section>
-    </div>
+      </TabsContent>
+    </TabsRoot>
   </aside>
 </template>
 
@@ -468,7 +461,7 @@ function resetAvatar() {
 }
 
 .inspector-control:focus-visible {
-  outline: 3px solid hsl(var(--p));
+  outline: 3px solid theme("colors.accent");
   outline-offset: 2px;
 }
 
