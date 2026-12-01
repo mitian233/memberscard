@@ -69,6 +69,15 @@ const lowerCanvasRef = ref<HTMLCanvasElement | null>(null);
 const pendingSubmits = ref(0);
 const isMounted = ref(false);
 const busy = computed(() => props.loading === true || pendingSubmits.value > 0);
+const previewHostStyle = computed(() => {
+  const { width, height, radius } = props.template.canvas;
+  const rx = `${((radius / width) * 100).toFixed(4)}%`;
+  const ry = `${((radius / height) * 100).toFixed(4)}%`;
+  return {
+    aspectRatio: `${width} / ${height}`,
+    borderRadius: `${rx} / ${ry}`,
+  };
+});
 
 let canvas: ReturnType<CardCanvasController["createCanvas"]> | undefined;
 let session: CardCanvasSession | undefined;
@@ -323,7 +332,7 @@ watch(
     :aria-disabled="props.disabled ? 'true' : 'false'"
   >
     <h2 :id="headingId" class="sr-only">会员证预览</h2>
-    <div ref="hostRef" class="preview-host">
+    <div ref="hostRef" class="preview-host" :style="previewHostStyle">
       <canvas ref="lowerCanvasRef" class="preview-canvas" aria-hidden="true" />
       <div v-if="busy" class="loading-overlay bg-surface/85 text-ink" aria-live="polite">
         <span class="ui-spinner size-8 text-accent" aria-hidden="true" />
@@ -352,8 +361,8 @@ watch(
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: clamp(12px, 2vw, 26px);
-  background: theme("colors.surface-subtle");
+  border-radius: 4.1667% / 6.25%;
+  background: transparent;
   box-shadow: 0 28px 64px rgba(15, 23, 42, 0.24), 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
