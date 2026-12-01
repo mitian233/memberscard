@@ -46,17 +46,38 @@ function handleTab(event: KeyboardEvent) {
 <template>
   <div class="full-preview-shell" :class="{ 'is-expanded': expanded }">
     <DialogRoot :open="expanded" @update:open="updateOpen">
-      <button
-        v-show="!expanded"
-        ref="trigger"
-        class="ui-button ui-button-quiet full-preview-trigger"
-        type="button"
-        aria-haspopup="dialog"
-        :aria-expanded="expanded"
-        @click="updateOpen(true)"
-      >
-        完整预览
-      </button>
+      <div v-show="!expanded" class="island-dock">
+        <span class="dock-mode">编辑模式</span>
+        <button
+          ref="trigger"
+          class="full-preview-trigger"
+          type="button"
+          aria-haspopup="dialog"
+          :aria-expanded="expanded"
+          @click="updateOpen(true)"
+        >
+          <svg
+            aria-hidden="true"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" />
+          </svg>
+          完整预览
+        </button>
+        <span
+          v-if="$slots['dock-actions']"
+          class="dock-separator"
+          aria-hidden="true"
+        />
+        <slot name="dock-actions" />
+      </div>
 
       <DialogOverlay class="absolute inset-0" @click.self="updateOpen(false)" />
       <DialogContent
@@ -106,20 +127,80 @@ function handleTab(event: KeyboardEvent) {
   box-sizing: border-box;
   display: grid;
   min-width: 0;
-  width: 100%;
+  width: min(100%, 720px, max(320px, calc((100svh - 175px) * 1.5)));
 }
 
+.island-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 20px;
+  z-index: 1;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(66, 71, 80, 0.78);
+  color: #fff;
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 14px 32px rgba(15, 23, 42, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dock-mode,
 .full-preview-trigger {
-  display: none;
-  min-width: 44px;
-  min-height: 44px;
+  display: inline-flex;
+  min-height: 30px;
   align-items: center;
   justify-content: center;
-  justify-self: end;
-  margin-bottom: 0.5rem;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+.dock-mode {
+  background: rgba(255, 255, 255, 0.86);
+  color: theme("colors.ink");
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.dock-separator {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+:slotted(.dock-reset) {
+  display: grid;
+  width: 30px;
+  min-height: 30px;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.full-preview-trigger:hover,
+:slotted(.dock-reset:enabled:hover) {
+  background: rgba(255, 255, 255, 0.15);
+}
+:slotted(.dock-reset:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .full-preview-trigger:focus-visible,
+:slotted(.dock-reset:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
 .full-preview-close:focus-visible {
   outline: 3px solid theme("colors.accent");
   outline-offset: 3px;
@@ -130,6 +211,7 @@ function handleTab(event: KeyboardEvent) {
   inset: 0;
   z-index: 1000;
   box-sizing: border-box;
+  width: 100%;
   overflow: auto;
   padding: max(1rem, env(safe-area-inset-top))
     max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
@@ -190,11 +272,29 @@ function handleTab(event: KeyboardEvent) {
 
 .full-preview-shell:not(.is-expanded) .full-preview-content {
   margin-top: 0;
+  overflow: visible;
+}
+
+@media (max-width: 64rem), (pointer: coarse) {
+  .full-preview-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :slotted(.dock-reset) {
+    width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 64rem) {
-  .full-preview-trigger {
-    display: inline-flex;
+  .full-preview-shell {
+    width: min(100%, 720px);
+  }
+  .full-preview-shell.is-expanded {
+    width: 100%;
+  }
+  .island-dock {
+    bottom: 14px;
   }
 }
 </style>

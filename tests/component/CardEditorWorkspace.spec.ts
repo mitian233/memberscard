@@ -338,26 +338,20 @@ describe("CardEditorWorkspace", () => {
       expect(main.element.tagName).toBe("MAIN");
       expect(wrapper.findAll("main")).toHaveLength(1);
       expect(main.attributes("aria-label")).toBe("会员证编辑器");
-      const order = [...main.element.children].map(
-        (element) => element.tagName,
-      );
-      expect(order).toEqual(["DIV", "DIV"]);
-      const toolbarWrapper = main.get(".editor-toolbar-wrapper").element;
-      const workspaceGrid = main.get(".editor-workspace-grid").element;
-      const previewRegion = main.get(".editor-preview-region").element;
-      const controls = main.get(".editor-controls").element;
-      expect(main.element.children[0]).toBe(toolbarWrapper);
-      expect(main.element.children[1]).toBe(workspaceGrid);
-      expect(workspaceGrid.children[0]).toBe(previewRegion);
-      expect(workspaceGrid.children[1]).toBe(controls);
-      expect(
-        Array.from(main.element.children).indexOf(toolbarWrapper),
-      ).toBeLessThan(Array.from(main.element.children).indexOf(workspaceGrid));
-      expect(
-        Array.from(workspaceGrid.children).indexOf(previewRegion),
-      ).toBeLessThan(Array.from(workspaceGrid.children).indexOf(controls));
-      expect(main.get("[data-child=toolbar]").exists()).toBe(true);
-      expect(main.get("[data-child=canvas]").exists()).toBe(true);
+      const toolbarWrapper = main.get(".editor-toolbar-wrapper");
+      const stage = main.get(".editor-stage");
+      const previewRegion = stage.get(".editor-preview-region").element;
+      const controls = main.get(".editor-controls");
+      expect([...main.element.children]).toEqual([
+        toolbarWrapper.element,
+        stage.element,
+        controls.element,
+      ]);
+      expect(toolbarWrapper.get("[data-child=toolbar]").exists()).toBe(true);
+      expect(toolbarWrapper.get("[data-child=exports]").exists()).toBe(true);
+      expect(stage.get("[data-child=canvas]").exists()).toBe(true);
+      expect(controls.get("[data-avatar-dropzone]").exists()).toBe(true);
+      expect(controls.get("[data-state=dirty]").text()).toBe("已修改");
       expect(main.get("aside[aria-label='编辑控制']").exists()).toBe(true);
       expect(child(wrapper, "toolbar").props("templateId")).toBe(template.id);
       expect(child(wrapper, "toolbar").props("dirty")).toBe(true);
@@ -384,6 +378,19 @@ describe("CardEditorWorkspace", () => {
       expect(child(wrapper, "exports").props("canExport")).toBe(true);
       expect(previewRegion.tagName).toBe("SECTION");
     }
+  });
+
+  it("forwards a file dropped on the sidebar upload card only when enabled", async () => {
+    const wrapper = mountWorkspace();
+    const file = new File(["avatar"], "avatar.png", { type: "image/png" });
+    const dropzone = wrapper.get("[data-avatar-dropzone]");
+
+    await dropzone.trigger("drop", { dataTransfer: { files: [file] } });
+    expect(wrapper.emitted("avatar-file")).toEqual([[file]]);
+
+    await wrapper.setProps({ busy: true });
+    await dropzone.trigger("drop", { dataTransfer: { files: [file] } });
+    expect(wrapper.emitted("avatar-file")).toEqual([[file]]);
   });
 
   it("forwards every toolbar, inspector, and export event with exact payloads", () => {
@@ -488,7 +495,7 @@ describe("CardEditorWorkspace", () => {
       recovery?: string;
     }[] = [
       { status: { state: "loading" }, message: "正在加载画布资源…" },
-      { status: { state: "ready" }, message: "预览已就绪。" },
+      { status: { state: "ready" }, message: "" },
       {
         status: {
           state: "degraded",
@@ -528,9 +535,10 @@ describe("CardEditorWorkspace", () => {
       expect(resourceRegion.attributes("aria-live")).toBe("polite");
       expect(resourceRegion.text()).toBe(testCase.message);
       if (testCase.recovery) {
-        expect(wrapper.get("[data-resource-recovery]").text()).toBe(
-          testCase.recovery,
-        );
+        const recovery = wrapper.get("[data-resource-recovery]");
+        expect(recovery.text()).toBe(testCase.recovery);
+        expect(recovery.attributes("role")).toBe("status");
+        expect(recovery.attributes("aria-live")).toBe("polite");
       } else {
         expect(wrapper.find("[data-resource-recovery]").exists()).toBe(false);
       }
@@ -579,23 +587,16 @@ describe("CardEditorWorkspace", () => {
     expect(emptyUploadRegion.attributes("aria-atomic")).toBe("true");
   });
 
-  it("keeps the responsive workspace CSS contracts scoped and gradient-free", () => {
+  it("keeps the studio layout scoped, with a left rail and a sticky mobile top bar", () => {
     const scopedStyle = source.match(
       /<style\s+scoped>([\s\S]*?)<\/style>/i,
     )?.[1];
     expect(scopedStyle).toBeTruthy();
-    expect(scopedStyle).not.toMatch(/gradient/i);
     expect(scopedStyle).not.toMatch(/position\s*:\s*fixed/i);
-    expect(source).not.toMatch(/full-preview-trigger|完整预览/);
-    expect(source).toMatch(
-      /\.card-editor-workspace\s*\{[^}]*max-width:\s*90rem[^}]*margin:\s*0 auto[^}]*padding:\s*1rem\s+clamp\(/,
-    );
-    expect(source).toMatch(
-      /\.editor-preview-region\s*\{[^}]*position:\s*sticky/,
-    );
-    expect(source).toMatch(
-      /grid-template-columns:\s*minmax\(0,\s*13fr\)\s+minmax\(320px,\s*7fr\)/,
-    );
+    expect(source).toMatch(/\.editor-preview-region\s*\{[^}]*radial-gradient\(/);
+    expect(source).toMatch(/--rail-width:\s*clamp\(312px,[^,]+,\s*336px\)/);
+    expect(source).toMatch(/\.editor-controls\s*\{[^}]*grid-column:\s*1[^}]*min-width:\s*0/);
+    expect(source).toMatch(/\.editor-stage\s*\{[^}]*grid-column:\s*2[^}]*min-width:\s*0/);
     const mobileMedia = extractCssBlock(
       source,
       /@media\s*\(\s*max-width:\s*64rem\s*\)\s*\{/i,
@@ -605,17 +606,7 @@ describe("CardEditorWorkspace", () => {
       /\.editor-toolbar-wrapper\s*\{[^}]*position:\s*sticky/,
     );
     expect(mobileMedia).toMatch(
-      /\.editor-workspace-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
-    );
-    expect(mobileMedia).toMatch(
-      /\.editor-preview-region\s*\{[^}]*position:\s*static/,
-    );
-    expect(mobileMedia).toMatch(
-      /\.editor-export-wrapper\s*\{[^}]*padding-bottom:\s*calc\(1rem\s*\+\s*env\(safe-area-inset-bottom\)\)/,
-    );
-    expect(source).toMatch(/\.editor-controls\s*\{[^}]*min-width:\s*0/);
-    expect(source).toMatch(
-      /:deep\(\.card-inspector\)\s*\{[^}]*min-width:\s*0[^}]*width:\s*100%/,
+      /\.card-editor-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)[^}]*env\(safe-area-inset-bottom\)/,
     );
   });
 });

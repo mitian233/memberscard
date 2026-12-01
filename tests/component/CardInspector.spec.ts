@@ -64,12 +64,13 @@ describe("CardInspector", () => {
     const heading = wrapper.get("h2");
     expect(root.attributes("aria-labelledby")).toBe(heading.attributes("id"));
     expect(heading.text()).toBe("编辑控制台");
-    expect(wrapper.text()).toContain("编辑卡片信息");
+    expect(heading.classes()).toContain("sr-only");
+    expect(wrapper.text()).toContain("卡片信息");
 
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs.map((candidate) => candidate.text())).toEqual([
       "基本信息",
-      "头像调整",
+      "头像位置",
     ]);
     expect(tabs[0].attributes("aria-selected")).toBe("true");
     expect(tabs[1].attributes("aria-selected")).toBe("false");
@@ -309,7 +310,7 @@ describe("CardInspector", () => {
   it("supports mouse and roving keyboard tab selection with wrapping and focus movement", async () => {
     const wrapper = mountInspector();
     const basicTab = tab(wrapper, "基本信息");
-    const avatarTab = tab(wrapper, "头像调整");
+    const avatarTab = tab(wrapper, "头像位置");
 
     await avatarTab.trigger("click");
     expect(wrapper.emitted("update:activeGroup")).toEqual([["avatar"]]);

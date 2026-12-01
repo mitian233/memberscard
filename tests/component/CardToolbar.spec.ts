@@ -32,14 +32,13 @@ function templateButtons(wrapper: VueWrapper) {
 }
 
 describe("CardToolbar", () => {
-  it("renders the labelled header, stable template order, pressed state, and visible status", () => {
+  it("renders the labelled switch, stable template order, pressed state, and visible status", () => {
     const wrapper = mountToolbar({ templateId: "legacy", dirty: true });
 
-    const header = wrapper.get("header");
-    expect(header.get("h1").text()).toBe("买够会员证编辑器");
-    const toolbar = header.get('[role="toolbar"]');
-    expect(toolbar.findAll("button")).toHaveLength(3);
-    expect(toolbar.attributes("aria-label")).toBe("编辑器工具");
+    expect(wrapper.find("h1").exists()).toBe(false);
+    const toolbar = wrapper.get('[role="toolbar"]');
+    expect(toolbar.findAll("button")).toHaveLength(2);
+    expect(toolbar.attributes("aria-label")).toBe("模板切换");
     expect(templateButtons(wrapper).map((button) => button.text())).toEqual([
       "新版",
       "经典版",

@@ -90,6 +90,12 @@ function avatarControlId(field: AvatarNumberField) {
   return `${idPrefix}-avatar-${field}`;
 }
 
+function avatarFill(field: AvatarNumberField) {
+  const { min, max } = avatarControlConfig[field];
+  const percent = ((props.document.avatar[field] - min) / (max - min)) * 100;
+  return `${Math.min(100, Math.max(0, percent))}%`;
+}
+
 function selectGroup(group: string | number) {
   if (props.disabled || (group !== "basic" && group !== "avatar")) return;
   emit("update:activeGroup", group);
@@ -194,48 +200,64 @@ function resetAvatar() {
 </script>
 
 <template>
-  <aside class="ui-panel card-inspector" :aria-labelledby="`${idPrefix}-title`">
+  <aside class="card-inspector" :aria-labelledby="`${idPrefix}-title`">
+    <h2 :id="`${idPrefix}-title`" class="sr-only">编辑控制台</h2>
     <TabsRoot
       class="inspector-body flex flex-col"
       :model-value="props.activeGroup"
       activation-mode="manual"
       @update:model-value="selectGroup"
     >
-      <header class="inspector-header">
-        <h2 :id="`${idPrefix}-title`" class="inspector-title font-semibold">
-          编辑控制台
-        </h2>
-        <p class="inspector-helper text-muted">
-          编辑卡片信息与头像，改动会即时同步到预览。
-        </p>
-      </header>
-
-      <TabsList
-        class="inspector-tabs rounded-xl bg-surface-subtle"
-        aria-label="编辑分组"
-      >
+      <TabsList class="inspector-tabs" aria-label="编辑分组">
         <TabsTrigger value="basic" :disabled="props.disabled" as-child>
           <button
             ref="basicTab"
-            class="ui-button ui-button-quiet inspector-control inspector-tab data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:shadow-sm"
+            class="ui-button ui-button-quiet inspector-control inspector-tab"
             type="button"
             :tabindex="props.activeGroup === 'basic' ? 0 : -1"
             @click="handleTabClick($event, 'basic')"
             @keydown="handleTabKeydown($event, 'basic')"
           >
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+            </svg>
             基本信息
           </button>
         </TabsTrigger>
         <TabsTrigger value="avatar" :disabled="props.disabled" as-child>
           <button
             ref="avatarTab"
-            class="ui-button ui-button-quiet inspector-control inspector-tab data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:shadow-sm"
+            class="ui-button ui-button-quiet inspector-control inspector-tab"
             type="button"
             :tabindex="props.activeGroup === 'avatar' ? 0 : -1"
             @click="handleTabClick($event, 'avatar')"
             @keydown="handleTabKeydown($event, 'avatar')"
           >
-            头像调整
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <path
+                d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 3v6m5 0v6m-8 0v6"
+              />
+            </svg>
+            头像位置
           </button>
         </TabsTrigger>
       </TabsList>
@@ -243,10 +265,14 @@ function resetAvatar() {
       <TabsContent
         :key="props.activeGroup"
         :value="props.activeGroup"
-        class="inspector-panel"
+        class="inspector-panel rounded-2xl bg-surface"
         as="section"
       >
         <div v-if="props.activeGroup === 'basic'" class="inspector-fields">
+          <div class="inspector-field-heading section-heading">
+            <span>卡片信息</span>
+            <span class="section-hint">也可双击画布编辑</span>
+          </div>
           <div
             v-for="field in visibleFields"
             :key="field"
@@ -326,6 +352,7 @@ function resetAvatar() {
                 class="ui-range inspector-control avatar-range"
                 type="range"
                 :data-avatar-range="field"
+                :style="{ '--avatar-fill': avatarFill(field) }"
                 :aria-label="`${avatarFieldLabels[field]}拉杆`"
                 :min="avatarControlConfig[field].min"
                 :max="avatarControlConfig[field].max"
@@ -367,88 +394,108 @@ function resetAvatar() {
 
 <style scoped>
 .card-inspector {
-  min-width: 18rem;
-  border-radius: 1rem;
+  display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
 .inspector-body {
-  gap: 1rem;
-  padding: 1rem;
+  width: 100%;
+  min-width: 0;
 }
 
-.inspector-header,
+.inspector-panel {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid theme("colors.line");
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
 .inspector-fields,
 .avatar-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.inspector-title,
-.inspector-helper,
-.field-error {
-  margin: 0;
-}
-
-.inspector-title {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.inspector-helper {
-  font-size: 0.875rem;
-  line-height: 1.5;
+  gap: 14px;
 }
 
 .inspector-tabs {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: 4px;
+  margin-bottom: -1px;
+  padding-inline: 4px;
 }
 
-.inspector-control {
-  box-sizing: border-box;
-  min-height: 44px;
+.inspector-tab {
+  min-height: 36px;
+  gap: 6px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  color: #64646e;
+  font-size: 13px;
 }
 
-.inspector-tab:disabled,
-.reset-button:disabled,
-.reset-avatar-button:disabled,
-.inspector-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.inspector-tab[data-state="active"] {
+  border-color: theme("colors.line");
+  background: white;
+  color: theme("colors.ink");
+  box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.02);
 }
 
 .inspector-field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 5px;
 }
 
-.inspector-field-heading {
+.inspector-field-heading,
+.avatar-field-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.field-label {
-  min-height: auto;
-  padding: 0;
-  font-size: 0.875rem;
+.section-heading {
+  font-size: 12px;
   font-weight: 600;
+}
+.section-hint {
+  color: theme("colors.muted");
+  font-size: 11px;
+  font-weight: 400;
+}
+.field-label {
+  color: theme("colors.muted");
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .inspector-input {
   width: 100%;
+  min-height: 36px;
+  padding: 4px 11px;
+  border-color: #d9dde4;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
+.inspector-input[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
 .reset-button {
-  min-width: 3.75rem;
-  font-size: 0.8125rem;
+  min-width: 44px;
+  min-height: 22px;
+  padding: 0 4px;
+  color: theme("colors.muted");
+  font-size: 11px;
 }
-
 .reset-avatar-button {
   width: 100%;
 }
@@ -460,36 +507,63 @@ function resetAvatar() {
   line-height: 1.4;
 }
 
-.inspector-control:focus-visible {
-  outline: 3px solid theme("colors.accent");
+.inspector-control:focus-visible,
+.inspector-panel:focus-visible {
+  outline: 2px solid theme("colors.accent");
   outline-offset: 2px;
 }
 
-.avatar-field-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 .avatar-value {
-  min-width: 4.5rem;
   font-variant-numeric: tabular-nums;
 }
 
 .avatar-control-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6rem;
+  grid-template-columns: minmax(0, 1fr) 5rem;
   align-items: center;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .avatar-range {
-  width: 100%;
+  appearance: none;
+  min-height: 34px;
+  border: 1px solid #d9dde4;
+  border-radius: 9px;
+  background: linear-gradient(
+    to right,
+    #dfe3ea 0 var(--avatar-fill),
+    #f3f4f6 var(--avatar-fill) 100%
+  );
+  cursor: ew-resize;
+}
+
+.avatar-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 24px;
+  border-radius: 2px;
+  background: #616b79;
+}
+
+.avatar-range::-moz-range-thumb {
+  width: 4px;
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: #616b79;
 }
 
 .avatar-number {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+@media (max-width: 64rem), (pointer: coarse) {
+  .inspector-control {
+    min-height: 44px;
+  }
+  .inspector-input {
+    font-size: 16px;
+  }
 }
 </style>

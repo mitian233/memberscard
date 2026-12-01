@@ -317,12 +317,12 @@ watch(
 
 <template>
   <section
-    class="fabric-card-canvas rounded-2xl bg-surface text-ink"
+    class="fabric-card-canvas text-ink"
     :aria-labelledby="headingId"
     :aria-busy="busy ? 'true' : undefined"
     :aria-disabled="props.disabled ? 'true' : 'false'"
   >
-    <h2 :id="headingId" class="preview-heading font-semibold">会员证预览</h2>
+    <h2 :id="headingId" class="sr-only">会员证预览</h2>
     <div ref="hostRef" class="preview-host">
       <canvas ref="lowerCanvasRef" class="preview-canvas" aria-hidden="true" />
       <div v-if="busy" class="loading-overlay bg-surface/85 text-ink" aria-live="polite">
@@ -341,14 +341,6 @@ watch(
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  overflow: auto;
-  padding: 1rem;
-}
-
-.preview-heading {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-  line-height: 1.35;
 }
 
 .preview-host {
@@ -360,8 +352,9 @@ watch(
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 0.75rem;
-  background: theme('colors.surface-subtle');
+  border-radius: clamp(12px, 2vw, 26px);
+  background: theme("colors.surface-subtle");
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.24), 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
 .preview-canvas {

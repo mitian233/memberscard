@@ -47,13 +47,14 @@ describe("ExportActions", () => {
     expect(section.element.tagName).toBe("SECTION");
     const heading = section.get("h2");
     expect(heading.text()).toBe("导出图片");
+    expect(heading.classes()).toContain("sr-only");
     expect(section.attributes("aria-labelledby")).toBe(
       heading.attributes("id"),
     );
 
     expect(actionButtons(wrapper).map((button) => button.text())).toEqual([
       "正在复制…",
-      "保存 PNG",
+      "保存 PNG · 4×",
     ]);
     expect(actionButtons(wrapper)[0].attributes("aria-busy")).toBe("true");
     expect(actionButtons(wrapper)[1].attributes("aria-busy")).toBeUndefined();
@@ -81,7 +82,7 @@ describe("ExportActions", () => {
     const buttons = actionButtons(wrapper);
     expect(buttons.map((button) => button.text())).toEqual([
       "复制图片",
-      "保存 PNG",
+      "保存 PNG · 4×",
     ]);
     expect(buttons[0].attributes("aria-describedby")).toBeTruthy();
     const helpId = buttons[0].attributes("aria-describedby")!;
@@ -112,7 +113,7 @@ describe("ExportActions", () => {
     const copyButtons = actionButtons(copyWrapper);
     expect(copyButtons.map((button) => button.text())).toEqual([
       "正在复制…",
-      "保存 PNG",
+      "保存 PNG · 4×",
     ]);
     expect(
       copyButtons.every(

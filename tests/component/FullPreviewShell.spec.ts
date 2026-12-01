@@ -107,7 +107,7 @@ afterEach(async () => {
 });
 
 describe("FullPreviewShell", () => {
-  it("renders one normal trigger and one persistent slot with compact CSS contract", () => {
+  it("renders one dock trigger and one persistent slot", () => {
     const wrapper = mountShell();
     expect(wrapper.findAll(".full-preview-trigger")).toHaveLength(1);
     expect(wrapper.get(".full-preview-trigger").text()).toBe("完整预览");
@@ -127,8 +127,9 @@ describe("FullPreviewShell", () => {
     expect(scopedStyle()).toBeTruthy();
     expect(scopedStyle()).not.toMatch(/gradient/i);
     expect(source()).toMatch(/\.full-preview-shell\s*\{[^}]*min-width:\s*0/);
+    expect(wrapper.get(".island-dock").find(".full-preview-trigger").exists()).toBe(true);
     expect(source()).toMatch(
-      /@media[\s\S]*?\.full-preview-trigger\s*\{[^}]*display:\s*inline-flex/,
+      /\.dock-mode,\s*\.full-preview-trigger\s*\{[^}]*display:\s*inline-flex/,
     );
   });
 
@@ -448,7 +449,7 @@ describe("FullPreviewShell", () => {
     }
     const compactMedia = mediaBody(css, /@media\s*\(max-width:\s*64rem\)/i);
     expect(compactMedia).toMatch(
-      /\.full-preview-trigger\s*\{[^}]*display:\s*inline-flex/,
+      /\.full-preview-trigger\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/,
     );
   });
 });

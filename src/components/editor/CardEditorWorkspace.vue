@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import CardInspector, {
   type InspectorGroup,
 } from "@/components/editor/CardInspector.vue";
@@ -67,77 +67,123 @@ const emit = defineEmits<{
   export: [];
 }>();
 
+const uploadInput = useTemplateRef<HTMLInputElement>("uploadInput");
+
+function uploadAvatar(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!props.busy && file) emit("avatar-file", file);
+  input.value = "";
+}
+
+function dropAvatar(event: DragEvent) {
+  const file = event.dataTransfer?.files[0];
+  if (!props.busy && file) emit("avatar-file", file);
+}
+
+function resetAll() {
+  if (!props.busy) emit("reset-all");
+}
+
 const resourceMessage = computed(() => {
   switch (props.resourceStatus.state) {
     case "loading":
       return "正在加载画布资源…";
     case "ready":
-      return "预览已就绪。";
+      return "";
     case "degraded":
     case "error":
       return props.resourceStatus.message;
+    default:
+      return "";
   }
-  return "";
 });
 
 const resourceRecovery = computed(() => {
-  if (props.resourceStatus.state !== "error") {
-    return "";
-  }
+  if (props.resourceStatus.state !== "error") return "";
   return props.resourceStatus.recoverable
     ? "请检查资源或重新上传头像后重试。"
     : "请刷新页面后重试。";
 });
 
-const resourceStatusClasses = computed(() => {
-  switch (props.resourceStatus.state) {
-    case "loading":
-      return "rounded-full bg-blue-100 px-3 py-1 text-blue-800";
-    case "ready":
-      return "rounded-full bg-emerald-100 px-3 py-1 text-emerald-900";
-    case "degraded":
-      return "w-full rounded-lg bg-amber-50 p-3 text-amber-900";
-    case "error":
-      return "w-full rounded-lg bg-red-50 p-3 text-red-900";
-  }
-  return [];
-});
-
-function forwardCanvasChange(patch: CardPatch, source: "canvas"): void {
+function forwardCanvasChange(patch: CardPatch, source: "canvas") {
   emit("canvas-change", patch, source);
 }
 
-function forwardEditCancel(field: CardField, restoredValue: string): void {
+function forwardEditCancel(field: CardField, restoredValue: string) {
   emit("edit-cancel", field, restoredValue);
 }
 
 function forwardValidationError(
   field: CardField,
   error: FieldValidationError | null,
-): void {
+) {
   emit("validation-error", field, error);
 }
 
-function forwardFieldUpdate(field: CardField, value: string): void {
+function forwardFieldUpdate(field: CardField, value: string) {
   emit("update-field", field, value);
 }
 </script>
 
 <template>
-  <main class="card-editor-workspace text-ink" aria-label="会员证编辑器">
-    <div class="editor-toolbar-wrapper">
+  <main
+    class="card-editor-workspace bg-studio text-ink"
+    aria-label="会员证编辑器"
+  >
+    <header class="editor-toolbar-wrapper">
       <CardToolbar
+        compact
         :template-id="props.template.id"
         :dirty="props.dirty"
         :busy="props.busy"
         @template-change="emit('template-change', $event)"
-        @reset-all="emit('reset-all')"
+        @reset-all="resetAll"
       />
-    </div>
+      <ExportActions
+        :busy="props.busy"
+        :is-exporting="props.isExporting"
+        :can-export="props.canExport"
+        :can-copy="props.canCopy"
+        :status-message="props.statusMessage"
+        :copy-unavailable-reason="props.copyUnavailableReason"
+        @copy="emit('copy')"
+        @export="emit('export')"
+      />
+    </header>
 
-    <div class="editor-workspace-grid">
+    <div class="editor-stage">
+      <div class="editor-status-stack">
+        <p
+          class="studio-notice"
+          data-upload-status
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ props.uploadMessage }}
+        </p>
+        <p
+          class="studio-notice"
+          data-resource-status
+          :data-state="props.resourceStatus.state"
+          role="status"
+          aria-live="polite"
+        >
+          {{ resourceMessage }}
+        </p>
+        <p
+          v-if="resourceRecovery"
+          class="studio-notice"
+          data-resource-recovery
+          role="status"
+          aria-live="polite"
+        >
+          {{ resourceRecovery }}
+        </p>
+      </div>
       <section
-        class="editor-preview-region rounded-2xl border border-line bg-slate-200 shadow-inner"
+        class="editor-preview-region rounded-[22px]"
         aria-label="会员证预览"
       >
         <FullPreviewShell>
@@ -155,167 +201,298 @@ function forwardFieldUpdate(field: CardField, value: string): void {
             @edit-cancel="forwardEditCancel"
             @validation-error="forwardValidationError"
           />
+          <template #dock-actions>
+            <button
+              class="dock-reset"
+              type="button"
+              aria-label="全部重置"
+              :disabled="props.busy"
+              @click="resetAll"
+            >
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
+              </svg>
+            </button>
+          </template>
         </FullPreviewShell>
       </section>
-
-      <aside class="editor-controls" aria-label="编辑控制">
-        <CardInspector
-          :document="props.document"
-          :template="props.template"
-          :active-group="props.activeGroup"
-          :field-errors="props.fieldErrors"
-          :disabled="props.busy"
-          @update:active-group="emit('update:activeGroup', $event)"
-          @update-field="forwardFieldUpdate"
-          @update-avatar="emit('update-avatar', $event)"
-          @reset-field="emit('reset-field', $event)"
-          @reset-avatar="emit('reset-avatar')"
-          @avatar-file="emit('avatar-file', $event)"
-        />
-
-        <div class="editor-status-stack">
-          <p
-            class="editor-upload-status"
-            :class="{
-              'w-full rounded-lg bg-blue-50 p-3 text-blue-900':
-                props.uploadMessage,
-            }"
-            data-upload-status
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {{ props.uploadMessage }}
-          </p>
-          <p
-            class="editor-resource-status"
-            :class="resourceStatusClasses"
-            data-resource-status
-            :data-state="props.resourceStatus.state"
-            role="status"
-            aria-live="polite"
-          >
-            {{ resourceMessage }}
-          </p>
-          <p
-            v-if="resourceRecovery"
-            class="editor-resource-recovery"
-            data-resource-recovery
-          >
-            {{ resourceRecovery }}
-          </p>
-        </div>
-
-        <div class="editor-export-wrapper">
-          <ExportActions
-            :busy="props.busy"
-            :is-exporting="props.isExporting"
-            :can-export="props.canExport"
-            :can-copy="props.canCopy"
-            :status-message="props.statusMessage"
-            :copy-unavailable-reason="props.copyUnavailableReason"
-            @copy="emit('copy')"
-            @export="emit('export')"
-          />
-        </div>
-      </aside>
     </div>
+
+    <aside class="editor-controls" aria-label="编辑控制">
+      <input
+        ref="uploadInput"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        :disabled="props.busy"
+        @change="uploadAvatar"
+      />
+      <button
+        class="ui-button upload-card"
+        type="button"
+        data-avatar-dropzone
+        :disabled="props.busy"
+        @click="uploadInput?.click()"
+        @dragover.prevent
+        @drop.prevent="dropAvatar"
+      >
+        <span class="upload-icon" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h6m-3-3v6M3 17l5-5 4 4 3-3 6 6"
+            />
+            <circle cx="9" cy="8" r="1" />
+          </svg>
+        </span>
+        <span>
+          <span class="upload-title">更换会员头像</span>
+          <span class="upload-hint">PNG, JPG, WebP · 点击或拖拽图片</span>
+        </span>
+      </button>
+      <CardInspector
+        :document="props.document"
+        :template="props.template"
+        :active-group="props.activeGroup"
+        :field-errors="props.fieldErrors"
+        :disabled="props.busy"
+        @update:active-group="emit('update:activeGroup', $event)"
+        @update-field="forwardFieldUpdate"
+        @update-avatar="emit('update-avatar', $event)"
+        @reset-field="emit('reset-field', $event)"
+        @reset-avatar="emit('reset-avatar')"
+        @avatar-file="emit('avatar-file', $event)"
+      />
+      <div class="editor-footer">
+        <p
+          class="dirty-status"
+          :data-state="props.dirty ? 'dirty' : 'clean'"
+          role="status"
+        >
+          {{ props.dirty ? "已修改" : "默认状态" }}
+        </p>
+        <button
+          class="ui-button ui-button-quiet footer-reset"
+          type="button"
+          data-reset-all
+          :disabled="props.busy"
+          @click="resetAll"
+        >
+          <svg
+            aria-hidden="true"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
+          </svg>
+          全部重置
+        </button>
+      </div>
+    </aside>
   </main>
 </template>
 
 <style scoped>
 .card-editor-workspace {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 90rem;
-  min-height: 100vh;
-  min-width: 0;
-  margin: 0 auto;
-  padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  --rail-width: clamp(312px, 24vw, 336px);
+  display: grid;
+  grid-template-columns: calc(var(--rail-width) - 26px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 16px;
+  min-height: 100svh;
+  padding: 0 14px 14px;
 }
 
 .editor-toolbar-wrapper {
-  min-width: 0;
-  margin-bottom: 1rem;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 2px 4px 0;
+  background: theme("colors.studio");
 }
 
-.editor-workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 13fr) minmax(320px, 7fr);
-  align-items: start;
-  gap: 1rem;
+.editor-stage {
+  display: flex;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .editor-preview-region {
-  position: sticky;
-  top: 1rem;
+  position: relative;
+  display: grid;
+  flex: 1;
   min-width: 0;
-  align-self: start;
-  padding: 0.75rem;
+  min-height: 400px;
+  place-items: center;
+  padding: 24px 24px 68px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: radial-gradient(
+    circle at 50% 44%,
+    #e6e9ef 0%,
+    #c9cfd8 58%,
+    #b6bdc7 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .editor-controls {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 1rem;
+  gap: 12px;
+  padding-top: 12px;
 }
 
-.editor-controls :deep(.card-inspector) {
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
+.upload-card {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid theme("colors.line");
+  border-radius: 14px;
+  background: theme("colors.surface-subtle");
+  text-align: left;
 }
 
-.editor-status-stack {
+.upload-card:enabled:hover {
+  background: #e3e6eb;
+}
+
+.upload-icon {
+  display: grid;
+  flex: 0 0 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid theme("colors.line");
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #525866;
+}
+
+.upload-title,
+.upload-hint {
+  display: block;
+  line-height: 1.3;
+}
+.upload-title {
+  font-size: 13px;
+}
+.upload-hint {
+  margin-top: 2px;
+  color: #64646e;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.editor-footer {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 4px;
+  color: theme("colors.muted");
+  font-size: 12px;
 }
 
-.editor-upload-status,
-.editor-resource-status,
-.editor-resource-recovery {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+.dirty-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dirty-status[data-state="dirty"]::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3b82f6;
+  content: "";
 }
 
-.editor-upload-status {
-  min-height: 1.5em;
+.footer-reset {
+  min-height: 30px;
+  gap: 5px;
+  padding: 0 6px;
+  color: #525866;
+  font-size: 12px;
+}
+.studio-notice:not(:empty) {
+  margin-bottom: 6px;
+}
+.studio-notice[data-state="degraded"] {
+  background: #fffbeb;
+  color: #78350f;
+}
+.studio-notice[data-state="error"],
+[data-resource-recovery] {
+  background: #fef2f2;
+  color: #991b1b;
 }
 
-.editor-resource-recovery {
-  color: theme("colors.red.800");
-}
-
-.editor-export-wrapper {
-  min-width: 0;
+@media (max-width: 64rem), (pointer: coarse) {
+  .footer-reset {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 64rem) {
+  .card-editor-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    row-gap: 12px;
+    padding: 0 max(12px, env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+
   .editor-toolbar-wrapper {
     position: sticky;
     top: 0;
     z-index: 20;
+    flex-wrap: wrap;
+    padding: max(6px, env(safe-area-inset-top)) 0 4px;
   }
 
-  .editor-workspace-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .editor-preview-region {
-    position: static;
-  }
-
+  .editor-stage,
   .editor-controls {
-    min-width: 0;
+    grid-column: 1;
+    grid-row: auto;
   }
-
-  .editor-export-wrapper {
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  .editor-controls {
+    padding: 0;
+  }
+  .editor-preview-region {
+    min-height: 0;
+    padding: 28px 12px 82px;
   }
 }
 </style>
