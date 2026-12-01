@@ -360,14 +360,9 @@ function resetAvatar() {
             v-memo="[props.document.avatar[field], props.disabled]"
             class="inspector-field avatar-slider-field"
           >
-            <div class="avatar-field-heading">
-              <Label class="field-label" :for="avatarControlId(field)">
-                {{ avatarFieldLabels[field] }}
-              </Label>
-              <output class="ui-chip avatar-value">
-                {{ props.document.avatar[field] }}
-              </output>
-            </div>
+            <Label class="field-label" :for="avatarControlId(field)">
+              {{ avatarFieldLabels[field] }}
+            </Label>
             <div class="avatar-control-pair">
               <input
                 class="ui-range inspector-control avatar-range"
@@ -533,24 +528,30 @@ function resetAvatar() {
   gap: 6px;
   min-height: 40px;
   padding: 0 6px 0 13px;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  border: 0;
   border-radius: 12px;
-  background: #f5f6f8;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  background: linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: background 140ms ease, box-shadow 140ms ease;
 }
 
 .field-pill:focus-within {
-  border-color: rgba(37, 99, 235, 0.45);
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  background: linear-gradient(180deg, #f3f5f8 0%, #ffffff 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 0 0 2px rgba(37, 99, 235, 0.25);
 }
 
 .field-pill:has(.inspector-input[aria-invalid="true"]) {
-  border-color: #b91c1c;
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.07),
+    inset 0 0 0 1.5px rgba(185, 28, 28, 0.65);
 }
 
-.inspector-field-heading,
-.avatar-field-heading {
+.inspector-field-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -594,7 +595,10 @@ function resetAvatar() {
   outline: none;
 }
 
+.field-pill .inspector-input:focus,
 .field-pill .inspector-input:focus-visible {
+  background: transparent;
+  box-shadow: none;
   outline: none;
 }
 
@@ -630,10 +634,6 @@ function resetAvatar() {
   outline-offset: 2px;
 }
 
-.avatar-value {
-  font-variant-numeric: tabular-nums;
-}
-
 .avatar-control-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
@@ -644,13 +644,17 @@ function resetAvatar() {
 .avatar-range {
   appearance: none;
   min-height: 40px;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  border: 0;
   border-radius: 12px;
   background: linear-gradient(
     to right,
-    #eceef3 0 var(--avatar-fill),
-    #f5f6f8 var(--avatar-fill) 100%
-  );
+    rgba(15, 23, 42, 0.055) 0 var(--avatar-fill),
+    transparent var(--avatar-fill) 100%
+  ), linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.9);
   cursor: ew-resize;
 }
 

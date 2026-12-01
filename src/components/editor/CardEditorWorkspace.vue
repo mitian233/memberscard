@@ -399,16 +399,19 @@ function forwardFieldUpdate(field: CardField, value: string) {
   justify-content: flex-start;
   gap: 13px;
   padding: 12px 14px;
-  border: 1.5px dashed #cfd4dc;
+  border: 1.5px dashed #c8cdd6;
   border-radius: 18px;
-  background: #eceef2;
+  background: linear-gradient(180deg, #e5e7ec 0%, #eef0f4 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(15, 23, 42, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9);
   text-align: left;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background 150ms ease, border-color 150ms ease;
 }
 
 .upload-card:enabled:hover {
-  border-color: #b8c0cc;
-  background: #e6e9ee;
+  border-color: #b4bcc8;
+  background: linear-gradient(180deg, #dfe2e8 0%, #eaecf0 100%);
 }
 
 .upload-icon {
