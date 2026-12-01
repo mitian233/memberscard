@@ -244,7 +244,7 @@ watch(expanded, async () => {
 .dock-mode[aria-pressed="true"],
 .full-preview-trigger[aria-pressed="true"] {
   background: rgba(255, 255, 255, 0.9);
-  color: theme("colors.ink");
+  color: #18181b;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
@@ -319,6 +319,20 @@ watch(expanded, async () => {
   }
   .island-dock {
     bottom: 14px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .island-dock {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(34, 38, 48, 0.84);
+    box-shadow:
+      0 14px 32px rgba(0, 0, 0, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .dock-thumb {
+    background: rgba(244, 245, 247, 0.92);
   }
 }
 </style>

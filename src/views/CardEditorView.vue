@@ -212,4 +212,10 @@ function handleResetAll(): void {
   outline: 3px solid #2563eb;
   outline-offset: 3px;
 }
+
+@media (prefers-color-scheme: dark) {
+  .template-dialog-actions :deep(button:focus-visible) {
+    outline-color: #60a5fa;
+  }
+}
 </style>

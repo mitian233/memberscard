@@ -178,7 +178,7 @@ function resetAll() {
 
 .toolbar-control[aria-pressed="true"] {
   background: #ffffff;
-  color: theme("colors.ink");
+  color: rgb(var(--color-ink));
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
@@ -188,7 +188,7 @@ function resetAll() {
 }
 
 .toolbar-control:focus-visible {
-  outline: 2px solid theme("colors.accent");
+  outline: 2px solid rgb(var(--color-accent));
   outline-offset: 1px;
 }
 
@@ -219,6 +219,41 @@ function resetAll() {
     min-width: 44px;
     min-height: 44px;
     padding-inline: 8px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .toolbar-controls {
+    background: linear-gradient(180deg, #161920 0%, #1d212a 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.48),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .toolbar-thumb {
+    background: #2c313d;
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .toolbar-control {
+    color: rgb(var(--color-muted));
+  }
+
+  .toolbar-control[aria-pressed="true"] {
+    background: #2c313d;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .toolbar-controls[data-has-thumb="true"] .toolbar-control[aria-pressed="true"] {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .toolbar-footer {
+    color: rgb(var(--color-muted));
   }
 }
 </style>

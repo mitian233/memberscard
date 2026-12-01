@@ -363,6 +363,8 @@ function forwardFieldUpdate(field: CardField, value: string) {
   column-gap: 16px;
   min-height: 100svh;
   padding: 0 14px 14px;
+  background-color: rgb(var(--color-studio));
+  color: rgb(var(--color-ink));
   transition:
     grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1),
     column-gap 320ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -381,7 +383,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
   gap: 8px;
   min-height: 52px;
   padding: 10px 2px 4px 0;
-  background: theme("colors.studio");
+  background: rgb(var(--color-studio));
 }
 
 .editor-stage {
@@ -634,6 +636,67 @@ function forwardFieldUpdate(field: CardField, value: string) {
     min-height: calc(
       100svh - var(--mobile-chrome-height, 72px) - env(safe-area-inset-bottom)
     );
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .editor-preview-region {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: radial-gradient(
+      circle at 50% 44%,
+      #262b36 0%,
+      #1b1f28 58%,
+      #13161d 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .upload-card {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #161920 0%, #1b1f28 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.38),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .upload-card:enabled:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    background: linear-gradient(180deg, #1b1f28 0%, #212631 100%);
+  }
+
+  .upload-icon {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: #262b36;
+    color: #f4f4f5;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+
+  .upload-hint {
+    color: rgb(var(--color-muted));
+  }
+
+  .editor-footer,
+  .dirty-status {
+    color: rgb(var(--color-muted));
+  }
+
+  .dirty-status[data-state="dirty"]::before {
+    background: #60a5fa;
+  }
+
+  .studio-notice[data-state="degraded"] {
+    border-color: rgba(251, 191, 36, 0.28);
+    background: rgba(69, 26, 3, 0.9);
+    color: #fde68a;
+  }
+
+  .studio-notice[data-state="error"],
+  [data-resource-recovery] {
+    border-color: rgba(248, 113, 113, 0.28);
+    background: rgba(69, 10, 10, 0.9);
+    color: #fecaca;
   }
 }
 </style>

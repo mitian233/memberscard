@@ -110,6 +110,8 @@ function updateOpen(nextOpen: boolean) {
   padding: max(1rem, env(safe-area-inset-top))
     max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
+  background-color: rgb(var(--color-surface));
+  color: rgb(var(--color-ink));
 }
 
 .editor-dialog-header {
@@ -151,7 +153,18 @@ function updateOpen(nextOpen: boolean) {
 
 .editor-dialog-close:focus-visible,
 .editor-dialog-panel :deep(:focus-visible) {
-  outline: 3px solid theme("colors.accent");
+  outline: 3px solid rgb(var(--color-accent));
   outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .editor-dialog-backdrop {
+    background-color: rgba(2, 6, 23, 0.75);
+  }
+
+  .editor-dialog-panel {
+    border: 1px solid var(--color-line);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+  }
 }
 </style>

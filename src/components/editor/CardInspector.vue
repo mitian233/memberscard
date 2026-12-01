@@ -257,11 +257,14 @@ function stopRangeDrag() {
             </svg>
             <span>基本信息</span>
             <svg class="tab-fillet right" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M0 0 A14 14 0 0 0 14 14 L0 14 Z" fill="#ffffff" />
+              <path
+                d="M0 0 A14 14 0 0 0 14 14 L0 14 Z"
+                fill="rgb(var(--color-surface))"
+              />
               <path
                 d="M0 0 A14 14 0 0 0 14 14"
                 fill="none"
-                stroke="rgba(15,23,42,0.07)"
+                stroke="var(--color-line)"
                 stroke-width="1"
               />
             </svg>
@@ -277,11 +280,14 @@ function stopRangeDrag() {
             @keydown="handleTabKeydown($event, 'avatar')"
           >
             <svg class="tab-fillet left" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M14 0 A14 14 0 0 1 0 14 L14 14 Z" fill="#ffffff" />
+              <path
+                d="M14 0 A14 14 0 0 1 0 14 L14 14 Z"
+                fill="rgb(var(--color-surface))"
+              />
               <path
                 d="M14 0 A14 14 0 0 1 0 14"
                 fill="none"
-                stroke="rgba(15,23,42,0.07)"
+                stroke="var(--color-line)"
                 stroke-width="1"
               />
             </svg>
@@ -471,8 +477,9 @@ function stopRangeDrag() {
   flex: 1;
   min-width: 0;
   padding: 16px;
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  border: 1px solid var(--color-line);
   border-radius: 18px;
+  background-color: rgb(var(--color-surface));
 }
 
 .inspector-body[data-active="basic"] .inspector-panel {
@@ -517,9 +524,9 @@ function stopRangeDrag() {
 }
 
 .inspector-tab[data-state="active"] {
-  border-color: rgba(15, 23, 42, 0.07);
-  background: #ffffff;
-  color: theme("colors.ink");
+  border-color: var(--color-line);
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-ink));
 }
 
 .inspector-tab[data-state="active"] .tab-icon {
@@ -533,7 +540,7 @@ function stopRangeDrag() {
   right: 0;
   bottom: -2px;
   height: 3px;
-  background: #ffffff;
+  background: rgb(var(--color-surface));
   z-index: 2;
 }
 
@@ -605,7 +612,7 @@ function stopRangeDrag() {
 .section-heading {
   font-size: 12px;
   font-weight: 600;
-  color: theme("colors.muted");
+  color: rgb(var(--color-muted));
 }
 .section-hint {
   color: #9ca3af;
@@ -613,7 +620,7 @@ function stopRangeDrag() {
   font-weight: 400;
 }
 .field-label {
-  color: theme("colors.muted");
+  color: rgb(var(--color-muted));
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -674,7 +681,7 @@ function stopRangeDrag() {
 
 .inspector-control:focus-visible,
 .inspector-panel:focus-visible {
-  outline: 2px solid theme("colors.accent");
+  outline: 2px solid rgb(var(--color-accent));
   outline-offset: 2px;
 }
 
@@ -799,6 +806,71 @@ function stopRangeDrag() {
   }
   .avatar-control-pair {
     grid-template-columns: minmax(0, 1fr) 6.5rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .inspector-body {
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  }
+
+  .inspector-tab {
+    color: rgb(var(--color-muted));
+  }
+
+  .inspector-tab .tab-icon {
+    color: #94a3b8;
+  }
+
+  .inspector-tab[data-state="active"] .tab-icon {
+    color: #60a5fa;
+  }
+
+  .field-pill,
+  .slider-well {
+    background: linear-gradient(180deg, #13161c 0%, #171b23 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .field-pill:focus-within,
+  .slider-well:has(.avatar-range:focus-visible) {
+    background: linear-gradient(180deg, #181c25 0%, #1e232e 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      0 0 0 2px rgba(96, 165, 250, 0.38);
+  }
+
+  .field-pill:has(.inspector-input[aria-invalid="true"]) {
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1.5px rgba(248, 113, 113, 0.72);
+  }
+
+  .section-hint {
+    color: #7d8594;
+  }
+
+  .field-error {
+    color: #f87171;
+  }
+
+  .slider-well-fill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+  }
+
+  .slider-well-thumb {
+    background: #a3acb9;
+  }
+
+  .slider-well-mid {
+    background: rgba(255, 255, 255, 0.16);
   }
 }
 </style>

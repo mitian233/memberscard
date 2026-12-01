@@ -175,7 +175,7 @@ function requestExport() {
 }
 
 .export-action:focus-visible {
-  outline: 2px solid theme("colors.accent");
+  outline: 2px solid rgb(var(--color-accent));
   outline-offset: 2px;
 }
 
@@ -246,6 +246,37 @@ function requestExport() {
 @media (max-width: 26rem) {
   .export-action svg {
     display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .export-action {
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  }
+
+  .export-primary {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #4b5260, #3a404c);
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .export-primary:enabled:hover {
+    background: linear-gradient(180deg, #565e6d, #444b59);
+  }
+
+  .export-status[data-tone="error"]:not(:empty) {
+    border-color: rgba(248, 113, 113, 0.28);
+    background: rgba(69, 10, 10, 0.88);
+    color: #fecaca;
+  }
+
+  .copy-help {
+    border-color: rgba(251, 191, 36, 0.28);
+    background: rgba(69, 26, 3, 0.88);
+    color: #fde68a;
   }
 }
 </style>
