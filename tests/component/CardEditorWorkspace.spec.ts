@@ -244,17 +244,20 @@ describe("CardEditorWorkspace", () => {
 
     expect(wrapper.get(".full-preview-content").isVisible()).toBe(true);
     expect(wrapper.get(".full-preview-trigger").text()).toBe("完整预览");
+    expect(wrapper.get("main").classes()).not.toContain("is-preview-expanded");
+    expect(wrapper.get("aside.editor-controls").attributes("aria-hidden")).toBeUndefined();
+
     await shell.get(".full-preview-trigger").trigger("click");
     await nextTick();
     await flushPromises();
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
-    expect(wrapper.find('[role="dialog"] h2').text()).toBe("完整会员证预览");
-    expect(document.activeElement).toBe(
-      wrapper.get(".full-preview-close").element,
-    );
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(wrapper.get("main").classes()).toContain("is-preview-expanded");
+    expect(wrapper.get("aside.editor-controls").attributes("aria-hidden")).toBe("true");
+    expect(wrapper.get("header.editor-toolbar-wrapper").isVisible()).toBe(true);
 
-    await shell.get(".full-preview-close").trigger("click");
+    await shell.get(".dock-mode").trigger("click");
     await nextTick();
+    expect(wrapper.get("main").classes()).not.toContain("is-preview-expanded");
     await shell.get(".full-preview-trigger").trigger("click");
     await nextTick();
     expect(
@@ -262,8 +265,6 @@ describe("CardEditorWorkspace", () => {
     ).toHaveLength(1);
     expect(child(wrapper, "canvas").element).toBe(canvasElement);
     expect(child(wrapper, "canvas").vm).toBe(canvasVm);
-    expect(childStubs.canvasLifecycle.mounted - mountedBefore).toBe(1);
-    expect(childStubs.canvasLifecycle.unmounted - unmountedBefore).toBe(0);
     expect(toRaw(child(wrapper, "canvas").props("document"))).toBe(
       canvasDocument,
     );
@@ -278,6 +279,8 @@ describe("CardEditorWorkspace", () => {
     );
     expect(child(wrapper, "canvas").props("disabled")).toBe(canvasDisabled);
     expect(child(wrapper, "canvas").props("loading")).toBe(canvasLoading);
+    expect(childStubs.canvasLifecycle.mounted - mountedBefore).toBe(1);
+    expect(childStubs.canvasLifecycle.unmounted - unmountedBefore).toBe(0);
 
     const patch: CardPatch = {
       type: "field",
@@ -292,11 +295,11 @@ describe("CardEditorWorkspace", () => {
       bubbles: true,
       cancelable: true,
     });
-    wrapper.get('[role="dialog"]').element.dispatchEvent(escape);
+    document.dispatchEvent(escape);
     expect(escape.defaultPrevented).toBe(true);
     await nextTick();
     await flushPromises();
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(wrapper.get("main").classes()).not.toContain("is-preview-expanded");
     expect(document.activeElement).toBe(
       wrapper.get(".full-preview-trigger").element,
     );
@@ -597,6 +600,7 @@ describe("CardEditorWorkspace", () => {
     expect(source).toMatch(/--rail-width:\s*clamp\(312px,[^,]+,\s*336px\)/);
     expect(source).toMatch(/\.editor-controls\s*\{[^}]*grid-column:\s*1[^}]*min-width:\s*0/);
     expect(source).toMatch(/\.editor-stage\s*\{[^}]*grid-column:\s*2[^}]*min-width:\s*0/);
+    expect(source).toMatch(/\.card-editor-workspace\.is-preview-expanded\s*\{[^}]*grid-template-columns:\s*0px/);
     const mobileMedia = extractCssBlock(
       source,
       /@media\s*\(\s*max-width:\s*64rem\s*\)\s*\{/i,

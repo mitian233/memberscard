@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import CardInspector, {
   type InspectorGroup,
 } from "@/components/editor/CardInspector.vue";
@@ -68,6 +68,7 @@ const emit = defineEmits<{
 }>();
 
 const uploadInput = useTemplateRef<HTMLInputElement>("uploadInput");
+const previewExpanded = ref(false);
 
 function uploadAvatar(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -129,6 +130,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
 <template>
   <main
     class="card-editor-workspace bg-studio text-ink"
+    :class="{ 'is-preview-expanded': previewExpanded }"
     aria-label="会员证编辑器"
   >
     <header class="editor-toolbar-wrapper">
@@ -186,7 +188,10 @@ function forwardFieldUpdate(field: CardField, value: string) {
         class="editor-preview-region rounded-[22px]"
         aria-label="会员证预览"
       >
-        <FullPreviewShell>
+        <FullPreviewShell
+          @open="previewExpanded = true"
+          @close="previewExpanded = false"
+        >
           <FabricCardCanvas
             :document="props.document"
             :template="props.template"
@@ -228,89 +233,96 @@ function forwardFieldUpdate(field: CardField, value: string) {
       </section>
     </div>
 
-    <aside class="editor-controls" aria-label="编辑控制">
-      <input
-        ref="uploadInput"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        hidden
-        :disabled="props.busy"
-        @change="uploadAvatar"
-      />
-      <button
-        class="ui-button upload-card"
-        type="button"
-        data-avatar-dropzone
-        :disabled="props.busy"
-        @click="uploadInput?.click()"
-        @dragover.prevent
-        @drop.prevent="dropAvatar"
-      >
-        <span class="upload-icon" aria-hidden="true">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h6m-3-3v6M3 17l5-5 4 4 3-3 6 6"
-            />
-            <circle cx="9" cy="8" r="1" />
-          </svg>
-        </span>
-        <span>
-          <span class="upload-title">更换会员头像</span>
-          <span class="upload-hint">PNG, JPG, WebP · 点击或拖拽图片</span>
-        </span>
-      </button>
-      <CardInspector
-        :document="props.document"
-        :template="props.template"
-        :active-group="props.activeGroup"
-        :field-errors="props.fieldErrors"
-        :disabled="props.busy"
-        @update:active-group="emit('update:activeGroup', $event)"
-        @update-field="forwardFieldUpdate"
-        @update-avatar="emit('update-avatar', $event)"
-        @reset-field="emit('reset-field', $event)"
-        @reset-avatar="emit('reset-avatar')"
-        @avatar-file="emit('avatar-file', $event)"
-      />
-      <div class="editor-footer">
-        <button
-          class="ui-button ui-button-capsule-ghost footer-reset"
-          type="button"
-          data-reset-all
+    <aside
+      class="editor-controls"
+      aria-label="编辑控制"
+      :aria-hidden="previewExpanded ? 'true' : undefined"
+      :inert="previewExpanded"
+    >
+      <div class="editor-controls-inner">
+        <input
+          ref="uploadInput"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
           :disabled="props.busy"
-          @click="resetAll"
+          @change="uploadAvatar"
+        />
+        <button
+          class="ui-button upload-card"
+          type="button"
+          data-avatar-dropzone
+          :disabled="props.busy"
+          @click="uploadInput?.click()"
+          @dragover.prevent
+          @drop.prevent="dropAvatar"
         >
-          <svg
-            aria-hidden="true"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
-          </svg>
-          全部重置
+          <span class="upload-icon" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h6m-3-3v6M3 17l5-5 4 4 3-3 6 6"
+              />
+              <circle cx="9" cy="8" r="1" />
+            </svg>
+          </span>
+          <span>
+            <span class="upload-title">更换会员头像</span>
+            <span class="upload-hint">PNG, JPG, WebP · 点击或拖拽图片</span>
+          </span>
         </button>
-        <p
-          class="dirty-status"
-          :data-state="props.dirty ? 'dirty' : 'clean'"
-          role="status"
-        >
-          {{ props.dirty ? "已修改" : "默认状态" }}
-        </p>
+        <CardInspector
+          :document="props.document"
+          :template="props.template"
+          :active-group="props.activeGroup"
+          :field-errors="props.fieldErrors"
+          :disabled="props.busy"
+          @update:active-group="emit('update:activeGroup', $event)"
+          @update-field="forwardFieldUpdate"
+          @update-avatar="emit('update-avatar', $event)"
+          @reset-field="emit('reset-field', $event)"
+          @reset-avatar="emit('reset-avatar')"
+          @avatar-file="emit('avatar-file', $event)"
+        />
+        <div class="editor-footer">
+          <button
+            class="ui-button ui-button-capsule-ghost footer-reset"
+            type="button"
+            data-reset-all
+            :disabled="props.busy"
+            @click="resetAll"
+          >
+            <svg
+              aria-hidden="true"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
+            </svg>
+            全部重置
+          </button>
+          <p
+            class="dirty-status"
+            :data-state="props.dirty ? 'dirty' : 'clean'"
+            role="status"
+          >
+            {{ props.dirty ? "已修改" : "默认状态" }}
+          </p>
+        </div>
       </div>
     </aside>
   </main>
@@ -325,6 +337,14 @@ function forwardFieldUpdate(field: CardField, value: string) {
   column-gap: 16px;
   min-height: 100svh;
   padding: 0 14px 14px;
+  transition:
+    grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    column-gap 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-editor-workspace.is-preview-expanded {
+  grid-template-columns: 0px minmax(0, 1fr);
+  column-gap: 0px;
 }
 
 .editor-toolbar-wrapper {
@@ -388,11 +408,26 @@ function forwardFieldUpdate(field: CardField, value: string) {
 .editor-controls {
   grid-column: 1;
   grid-row: 2;
-  display: flex;
   min-width: 0;
+  overflow: hidden;
+  padding-top: 12px;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.editor-controls-inner {
+  display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 12px;
+  width: calc(var(--rail-width) - 26px);
+  height: 100%;
+}
+
+.card-editor-workspace.is-preview-expanded .editor-controls {
+  transform: translateX(-28px);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .upload-card {
@@ -495,6 +530,13 @@ function forwardFieldUpdate(field: CardField, value: string) {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .card-editor-workspace,
+  .editor-controls {
+    transition: none;
+  }
+}
+
 @media (max-width: 64rem) {
   .card-editor-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -503,6 +545,14 @@ function forwardFieldUpdate(field: CardField, value: string) {
     padding: 0 max(12px, env(safe-area-inset-right))
       calc(12px + env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left));
+  }
+
+  .card-editor-workspace.is-preview-expanded {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr 0fr;
+    row-gap: 0px;
+    height: 100svh;
+    overflow: hidden;
   }
 
   .editor-toolbar-wrapper {
@@ -520,6 +570,31 @@ function forwardFieldUpdate(field: CardField, value: string) {
   }
   .editor-controls {
     padding: 0;
+    max-height: 1400px;
+    transition:
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease,
+      max-height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .editor-controls-inner {
+    width: 100%;
+    height: auto;
+  }
+  .card-editor-workspace.is-preview-expanded .editor-controls {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(36px);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .card-editor-workspace.is-preview-expanded .editor-stage {
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .card-editor-workspace.is-preview-expanded .editor-preview-region {
+    min-height: 0;
+    height: 100%;
   }
   .editor-preview-region {
     min-height: 0;
