@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 import { Label, TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
 import type {
   AvatarTransform,
@@ -33,6 +33,8 @@ const idPrefix = `card-inspector-${useId()}`;
 const basicTabRef = useTemplateRef<HTMLButtonElement>("basicTab");
 const avatarTabRef = useTemplateRef<HTMLButtonElement>("avatarTab");
 const fileInputRef = useTemplateRef<HTMLInputElement>("fileInput");
+const pressedSlider = ref<AvatarNumberField | null>(null);
+const draggingSlider = ref<AvatarNumberField | null>(null);
 
 const fieldOrder = [
   "name",
@@ -90,10 +92,14 @@ function avatarControlId(field: AvatarNumberField) {
   return `${idPrefix}-avatar-${field}`;
 }
 
-function avatarFill(field: AvatarNumberField) {
+function avatarRatio(field: AvatarNumberField): number {
   const { min, max } = avatarControlConfig[field];
-  const percent = ((props.document.avatar[field] - min) / (max - min)) * 100;
-  return `${Math.min(100, Math.max(0, percent))}%`;
+  const ratio = (props.document.avatar[field] - min) / (max - min);
+  return Math.min(1, Math.max(0, ratio));
+}
+
+function avatarFill(field: AvatarNumberField): string {
+  return `calc(6px + (100% - 12px) * ${avatarRatio(field)})`;
 }
 
 function selectGroup(group: string | number) {
@@ -196,6 +202,22 @@ function handleAvatarFileChange(event: Event) {
 function resetAvatar() {
   if (props.disabled) return;
   emit("reset-avatar");
+}
+
+function handleRangePointerDown(field: AvatarNumberField) {
+  if (props.disabled) return;
+  pressedSlider.value = field;
+}
+
+function handleRangePointerMove(field: AvatarNumberField) {
+  if (pressedSlider.value === field) {
+    draggingSlider.value = field;
+  }
+}
+
+function stopRangeDrag() {
+  pressedSlider.value = null;
+  draggingSlider.value = null;
 }
 </script>
 
@@ -357,26 +379,48 @@ function resetAvatar() {
           <div
             v-for="field in avatarFieldOrder"
             :key="field"
-            v-memo="[props.document.avatar[field], props.disabled]"
+            v-memo="[
+              props.document.avatar[field],
+              props.disabled,
+              draggingSlider === field,
+            ]"
             class="inspector-field avatar-slider-field"
           >
             <Label class="field-label" :for="avatarControlId(field)">
               {{ avatarFieldLabels[field] }}
             </Label>
             <div class="avatar-control-pair">
-              <input
-                class="ui-range inspector-control avatar-range"
-                type="range"
-                :data-avatar-range="field"
-                :style="{ '--avatar-fill': avatarFill(field) }"
-                :aria-label="`${avatarFieldLabels[field]}拉杆`"
-                :min="avatarControlConfig[field].min"
-                :max="avatarControlConfig[field].max"
-                :step="avatarControlConfig[field].step"
-                :disabled="props.disabled"
-                :value="props.document.avatar[field]"
-                @input="handleAvatarNumberInput(field, $event)"
-              />
+              <div
+                class="slider-well"
+                :data-dragging="draggingSlider === field ? 'true' : 'false'"
+                :data-disabled="props.disabled ? 'true' : 'false'"
+              >
+                <div
+                  class="slider-well-fill"
+                  :style="{ width: avatarFill(field) }"
+                  aria-hidden="true"
+                >
+                  <span class="slider-well-thumb" />
+                </div>
+                <span class="slider-well-mid" aria-hidden="true" />
+                <input
+                  class="ui-range inspector-control avatar-range"
+                  type="range"
+                  :data-avatar-range="field"
+                  :aria-label="`${avatarFieldLabels[field]}拉杆`"
+                  :min="avatarControlConfig[field].min"
+                  :max="avatarControlConfig[field].max"
+                  :step="avatarControlConfig[field].step"
+                  :disabled="props.disabled"
+                  :value="props.document.avatar[field]"
+                  @pointerdown="handleRangePointerDown(field)"
+                  @pointermove="handleRangePointerMove(field)"
+                  @pointerup="stopRangeDrag"
+                  @pointercancel="stopRangeDrag"
+                  @blur="stopRangeDrag"
+                  @input="handleAvatarNumberInput(field, $event)"
+                />
+              </div>
               <input
                 :id="avatarControlId(field)"
                 class="ui-field inspector-control inspector-input avatar-number"
@@ -641,37 +685,102 @@ function resetAvatar() {
   gap: 8px;
 }
 
-.avatar-range {
-  appearance: none;
+.slider-well {
+  position: relative;
+  display: flex;
+  align-items: center;
   min-height: 40px;
-  border: 0;
   border-radius: 12px;
-  background: linear-gradient(
-    to right,
-    rgba(15, 23, 42, 0.055) 0 var(--avatar-fill),
-    transparent var(--avatar-fill) 100%
-  ), linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
+  overflow: hidden;
+  background: linear-gradient(180deg, #eceef2 0%, #f5f6f8 100%);
   box-shadow:
     inset 0 1.5px 3px rgba(15, 23, 42, 0.08),
     inset 0 0 0 1px rgba(15, 23, 42, 0.045),
     0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.slider-well[data-disabled="true"] {
+  opacity: 0.6;
+}
+
+.slider-well:has(.avatar-range:focus-visible) {
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.slider-well-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.06) 0%,
+    rgba(15, 23, 42, 0.025) 100%
+  );
+  pointer-events: none;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slider-well[data-dragging="true"] .slider-well-fill {
+  transition: none;
+}
+
+.slider-well-thumb {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  transform: translate(50%, -50%);
+  background: #8e95a2;
+}
+
+.slider-well-mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: rgba(15, 23, 42, 0.1);
+  pointer-events: none;
+}
+
+.avatar-range {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  background: transparent;
+  opacity: 0;
   cursor: ew-resize;
 }
 
 .avatar-range::-webkit-slider-thumb {
   appearance: none;
-  width: 3px;
-  height: 16px;
-  border-radius: 999px;
-  background: #8e95a2;
+  width: 12px;
+  height: 40px;
 }
 
 .avatar-range::-moz-range-thumb {
-  width: 3px;
-  height: 16px;
+  width: 12px;
+  height: 40px;
   border: 0;
-  border-radius: 999px;
-  background: #8e95a2;
+}
+
+.avatar-range:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider-well-fill {
+    transition: none;
+  }
 }
 
 .avatar-number {
