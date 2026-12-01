@@ -46,11 +46,8 @@ function resetAll() {
       </button>
     </div>
     <div v-if="!props.compact" class="toolbar-footer">
-      <p :data-state="props.dirty ? 'dirty' : 'clean'" role="status">
-        {{ props.dirty ? "已修改" : "默认状态" }}
-      </p>
       <button
-        class="ui-button ui-button-quiet toolbar-control"
+        class="ui-button ui-button-capsule-ghost toolbar-control toolbar-reset"
         type="button"
         data-reset-all
         :disabled="props.busy"
@@ -58,6 +55,9 @@ function resetAll() {
       >
         全部重置
       </button>
+      <p :data-state="props.dirty ? 'dirty' : 'clean'" role="status">
+        {{ props.dirty ? "已修改" : "默认状态" }}
+      </p>
     </div>
   </div>
 </template>
@@ -72,24 +72,24 @@ function resetAll() {
   flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
-  border: 1px solid rgba(15, 23, 42, 0.05);
-  border-radius: 10px;
-  background: #e7e9ee;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 999px;
+  background: #e9ebef;
 }
 
 .toolbar-control {
   min-height: 30px;
-  padding: 0 14px;
-  border-radius: 7px;
-  color: #566579;
+  padding: 0 15px;
+  border-radius: 999px;
+  color: #64748b;
   font-size: 13px;
   white-space: nowrap;
 }
 
 .toolbar-control[aria-pressed="true"] {
-  background: white;
+  background: #ffffff;
   color: theme("colors.ink");
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 .toolbar-control:focus-visible {
@@ -101,8 +101,15 @@ function resetAll() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
   font-size: 12px;
-  color: theme("colors.muted");
+  color: #525866;
+}
+
+.toolbar-reset {
+  padding: 0 12px;
+  font-size: 12px;
 }
 
 @media (max-width: 64rem), (pointer: coarse) {

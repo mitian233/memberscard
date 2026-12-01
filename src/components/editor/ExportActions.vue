@@ -22,6 +22,15 @@ const copying = computed(() => props.busy && !props.isExporting);
 const exporting = computed(() => props.busy && props.isExporting);
 const copyDisabled = computed(() => props.busy || !props.canCopy);
 const exportDisabled = computed(() => props.busy || !props.canExport);
+const statusTone = computed(() => {
+  const msg = props.statusMessage;
+  if (!msg) return "idle";
+  if (props.busy || msg.startsWith("正在")) return "working";
+  if (msg.includes("失败") || msg.includes("无法") || msg.includes("不支持")) {
+    return "error";
+  }
+  return "success";
+});
 
 function requestCopy() {
   if (!copyDisabled.value) emit("copy");
@@ -89,39 +98,49 @@ function requestExport() {
         {{ exporting ? "正在导出…" : "保存 PNG · 4×" }}
       </button>
     </div>
-    <p
-      v-if="props.copyUnavailableReason"
-      :id="copyHelpId"
-      class="studio-notice copy-help"
-      data-copy-help
-      role="status"
-      aria-live="polite"
-    >
-      {{ props.copyUnavailableReason }}
-    </p>
-    <p
-      class="studio-notice export-status"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      {{ props.statusMessage }}
-    </p>
+    <div class="export-notices">
+      <p
+        v-if="props.copyUnavailableReason"
+        :id="copyHelpId"
+        class="studio-notice copy-help"
+        data-copy-help
+        role="status"
+        aria-live="polite"
+      >
+        {{ props.copyUnavailableReason }}
+      </p>
+      <p
+        class="studio-notice export-status"
+        :data-tone="statusTone"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {{ props.statusMessage }}
+      </p>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .export-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   min-width: 0;
   max-width: 100%;
   margin-left: auto;
 }
 
-.export-actions:has(.studio-notice:not(:empty)) {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-  max-width: min(100%, 28rem);
+.export-notices {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .export-controls {
@@ -129,6 +148,7 @@ function requestExport() {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .export-action {
@@ -159,9 +179,57 @@ function requestExport() {
   outline-offset: 2px;
 }
 
+.export-status:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.export-status:not(:empty)::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #10b981;
+}
+
+.export-status[data-tone="working"]:not(:empty)::before {
+  background: #3b82f6;
+}
+
+.export-status[data-tone="error"]:not(:empty) {
+  border-color: rgba(185, 28, 28, 0.18);
+  background: rgba(254, 242, 242, 0.94);
+  color: #991b1b;
+}
+
+.export-status[data-tone="error"]:not(:empty)::before {
+  background: #ef4444;
+}
+
 .copy-help {
-  background: #fffbeb;
+  background: rgba(255, 251, 235, 0.94);
+  border-color: rgba(180, 83, 9, 0.18);
   color: #78350f;
+}
+
+@media (max-width: 64rem) {
+  .export-notices {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 25;
+    max-width: min(calc(100vw - 24px), 22rem);
+    pointer-events: none;
+  }
+
+  .export-notices > * {
+    pointer-events: auto;
+  }
 }
 
 @media (max-width: 64rem), (pointer: coarse) {

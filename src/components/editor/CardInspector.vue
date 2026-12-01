@@ -204,6 +204,7 @@ function resetAvatar() {
     <h2 :id="`${idPrefix}-title`" class="sr-only">编辑控制台</h2>
     <TabsRoot
       class="inspector-body flex flex-col"
+      :data-active="props.activeGroup"
       :model-value="props.activeGroup"
       activation-mode="manual"
       @update:model-value="selectGroup"
@@ -219,6 +220,7 @@ function resetAvatar() {
             @keydown="handleTabKeydown($event, 'basic')"
           >
             <svg
+              class="tab-icon"
               aria-hidden="true"
               width="14"
               height="14"
@@ -231,7 +233,16 @@ function resetAvatar() {
               <circle cx="12" cy="8" r="3.5" />
               <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
             </svg>
-            基本信息
+            <span>基本信息</span>
+            <svg class="tab-fillet right" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M0 0 A14 14 0 0 0 14 14 L0 14 Z" fill="#ffffff" />
+              <path
+                d="M0 0 A14 14 0 0 0 14 14"
+                fill="none"
+                stroke="rgba(15,23,42,0.07)"
+                stroke-width="1"
+              />
+            </svg>
           </button>
         </TabsTrigger>
         <TabsTrigger value="avatar" :disabled="props.disabled" as-child>
@@ -243,7 +254,17 @@ function resetAvatar() {
             @click="handleTabClick($event, 'avatar')"
             @keydown="handleTabKeydown($event, 'avatar')"
           >
+            <svg class="tab-fillet left" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M14 0 A14 14 0 0 1 0 14 L14 14 Z" fill="#ffffff" />
+              <path
+                d="M14 0 A14 14 0 0 1 0 14"
+                fill="none"
+                stroke="rgba(15,23,42,0.07)"
+                stroke-width="1"
+              />
+            </svg>
             <svg
+              class="tab-icon"
               aria-hidden="true"
               width="14"
               height="14"
@@ -257,7 +278,7 @@ function resetAvatar() {
                 d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 3v6m5 0v6m-8 0v6"
               />
             </svg>
-            头像位置
+            <span>头像位置</span>
           </button>
         </TabsTrigger>
       </TabsList>
@@ -265,7 +286,7 @@ function resetAvatar() {
       <TabsContent
         :key="props.activeGroup"
         :value="props.activeGroup"
-        class="inspector-panel rounded-2xl bg-surface"
+        class="inspector-panel bg-surface"
         as="section"
       >
         <div v-if="props.activeGroup === 'basic'" class="inspector-fields">
@@ -278,12 +299,26 @@ function resetAvatar() {
             :key="field"
             class="inspector-field"
           >
-            <div class="inspector-field-heading">
+            <div class="field-pill">
               <Label class="field-label" :for="fieldControlId(field)">
                 {{ fieldLabels[field] }}
               </Label>
+              <input
+                :id="fieldControlId(field)"
+                class="ui-field inspector-control inspector-input"
+                :data-field="field"
+                type="text"
+                autocomplete="off"
+                :disabled="props.disabled"
+                :value="props.document[field]"
+                :aria-invalid="fieldError(field) ? 'true' : undefined"
+                :aria-describedby="
+                  fieldError(field) ? fieldErrorId(field) : undefined
+                "
+                @input="handleFieldInput(field, $event)"
+              />
               <button
-                class="ui-button ui-button-quiet inspector-control reset-button"
+                class="ui-button ui-button-capsule-ghost inspector-control reset-button"
                 type="button"
                 :data-reset-field="field"
                 :aria-label="`重置${fieldLabels[field]}`"
@@ -293,20 +328,6 @@ function resetAvatar() {
                 重置
               </button>
             </div>
-            <input
-              :id="fieldControlId(field)"
-              class="ui-field inspector-control inspector-input"
-              :data-field="field"
-              type="text"
-              autocomplete="off"
-              :disabled="props.disabled"
-              :value="props.document[field]"
-              :aria-invalid="fieldError(field) ? 'true' : undefined"
-              :aria-describedby="
-                fieldError(field) ? fieldErrorId(field) : undefined
-              "
-              @input="handleFieldInput(field, $event)"
-            />
             <p
               v-if="fieldError(field)"
               :id="fieldErrorId(field)"
@@ -402,55 +423,130 @@ function resetAvatar() {
 .inspector-body {
   width: 100%;
   min-width: 0;
+  filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.04));
 }
 
 .inspector-panel {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   padding: 16px;
-  border: 1px solid theme("colors.line");
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+}
+
+.inspector-body[data-active="basic"] .inspector-panel {
+  border-top-left-radius: 0;
+}
+
+.inspector-body[data-active="avatar"] .inspector-panel {
+  border-top-right-radius: 0;
 }
 
 .inspector-fields,
 .avatar-controls {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .inspector-tabs {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  gap: 0;
   margin-bottom: -1px;
-  padding-inline: 4px;
+  padding: 0;
 }
 
 .inspector-tab {
-  min-height: 36px;
-  gap: 6px;
-  padding: 0 4px;
+  position: relative;
+  min-height: 40px;
+  gap: 7px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  color: #64646e;
+  border-radius: 16px 16px 0 0;
+  color: #525866;
   font-size: 13px;
 }
 
+.inspector-tab .tab-icon {
+  color: #6b7280;
+}
+
 .inspector-tab[data-state="active"] {
-  border-color: theme("colors.line");
-  background: white;
+  border-color: rgba(15, 23, 42, 0.07);
+  background: #ffffff;
   color: theme("colors.ink");
-  box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.02);
+}
+
+.inspector-tab[data-state="active"] .tab-icon {
+  color: #2563eb;
+}
+
+.inspector-tab[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: #ffffff;
+  z-index: 2;
+}
+
+.tab-fillet {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+}
+
+.inspector-tab[data-state="active"] .tab-fillet {
+  display: block;
+}
+
+.tab-fillet.right {
+  right: -14px;
+}
+
+.tab-fillet.left {
+  left: -14px;
 }
 
 .inspector-field {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.field-pill {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px 0 13px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  background: #f5f6f8;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.field-pill:focus-within {
+  border-color: rgba(37, 99, 235, 0.45);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.field-pill:has(.inspector-input[aria-invalid="true"]) {
+  border-color: #b91c1c;
 }
 
 .inspector-field-heading,
@@ -464,9 +560,10 @@ function resetAvatar() {
 .section-heading {
   font-size: 12px;
   font-weight: 600;
+  color: theme("colors.muted");
 }
 .section-hint {
-  color: theme("colors.muted");
+  color: #9ca3af;
   font-size: 11px;
   font-weight: 400;
 }
@@ -474,16 +571,31 @@ function resetAvatar() {
   color: theme("colors.muted");
   font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .inspector-input {
   width: 100%;
   min-height: 36px;
   padding: 4px 11px;
-  border-color: #d9dde4;
-  border-radius: 9px;
+  border-color: rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 500;
+}
+
+.field-pill .inspector-input {
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.field-pill .inspector-input:focus-visible {
+  outline: none;
 }
 
 .inspector-input[aria-invalid="true"] {
@@ -491,13 +603,18 @@ function resetAvatar() {
 }
 .reset-button {
   min-width: 44px;
-  min-height: 22px;
-  padding: 0 4px;
-  color: theme("colors.muted");
+  min-height: 26px;
+  padding: 0 10px;
   font-size: 11px;
+  opacity: 0.72;
+}
+.field-pill:hover .reset-button,
+.field-pill:focus-within .reset-button {
+  opacity: 1;
 }
 .reset-avatar-button {
   width: 100%;
+  min-height: 36px;
 }
 
 .field-error {
@@ -519,41 +636,43 @@ function resetAvatar() {
 
 .avatar-control-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem;
+  grid-template-columns: minmax(0, 1fr) 6rem;
   align-items: center;
   gap: 8px;
 }
 
 .avatar-range {
   appearance: none;
-  min-height: 34px;
-  border: 1px solid #d9dde4;
-  border-radius: 9px;
+  min-height: 40px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
   background: linear-gradient(
     to right,
-    #dfe3ea 0 var(--avatar-fill),
-    #f3f4f6 var(--avatar-fill) 100%
+    #eceef3 0 var(--avatar-fill),
+    #f5f6f8 var(--avatar-fill) 100%
   );
   cursor: ew-resize;
 }
 
 .avatar-range::-webkit-slider-thumb {
   appearance: none;
-  width: 4px;
-  height: 24px;
-  border-radius: 2px;
-  background: #616b79;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: #8e95a2;
 }
 
 .avatar-range::-moz-range-thumb {
-  width: 4px;
-  height: 24px;
+  width: 3px;
+  height: 16px;
   border: 0;
-  border-radius: 2px;
-  background: #616b79;
+  border-radius: 999px;
+  background: #8e95a2;
 }
 
 .avatar-number {
+  min-height: 40px;
+  padding: 4px 8px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -564,6 +683,9 @@ function resetAvatar() {
   }
   .inspector-input {
     font-size: 16px;
+  }
+  .avatar-control-pair {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
   }
 }
 </style>

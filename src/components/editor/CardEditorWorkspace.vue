@@ -282,15 +282,8 @@ function forwardFieldUpdate(field: CardField, value: string) {
         @avatar-file="emit('avatar-file', $event)"
       />
       <div class="editor-footer">
-        <p
-          class="dirty-status"
-          :data-state="props.dirty ? 'dirty' : 'clean'"
-          role="status"
-        >
-          {{ props.dirty ? "已修改" : "默认状态" }}
-        </p>
         <button
-          class="ui-button ui-button-quiet footer-reset"
+          class="ui-button ui-button-capsule-ghost footer-reset"
           type="button"
           data-reset-all
           :disabled="props.busy"
@@ -311,6 +304,13 @@ function forwardFieldUpdate(field: CardField, value: string) {
           </svg>
           全部重置
         </button>
+        <p
+          class="dirty-status"
+          :data-state="props.dirty ? 'dirty' : 'clean'"
+          role="status"
+        >
+          {{ props.dirty ? "已修改" : "默认状态" }}
+        </p>
       </div>
     </aside>
   </main>
@@ -339,11 +339,30 @@ function forwardFieldUpdate(field: CardField, value: string) {
 }
 
 .editor-stage {
+  position: relative;
   display: flex;
   grid-column: 2;
   grid-row: 2;
   min-width: 0;
   flex-direction: column;
+}
+
+.editor-status-stack {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.editor-status-stack > * {
+  pointer-events: auto;
 }
 
 .editor-preview-region {
@@ -378,41 +397,44 @@ function forwardFieldUpdate(field: CardField, value: string) {
 
 .upload-card {
   justify-content: flex-start;
-  gap: 12px;
-  padding: 13px 14px;
-  border: 1px solid theme("colors.line");
-  border-radius: 14px;
-  background: theme("colors.surface-subtle");
+  gap: 13px;
+  padding: 12px 14px;
+  border: 1.5px dashed #cfd4dc;
+  border-radius: 18px;
+  background: #eceef2;
   text-align: left;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .upload-card:enabled:hover {
-  background: #e3e6eb;
+  border-color: #b8c0cc;
+  background: #e6e9ee;
 }
 
 .upload-icon {
   display: grid;
-  flex: 0 0 38px;
-  height: 38px;
+  flex: 0 0 44px;
+  height: 44px;
   place-items: center;
-  border: 1px solid theme("colors.line");
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.72);
-  color: #525866;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #18181b;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 .upload-title,
 .upload-hint {
   display: block;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 .upload-title {
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .upload-hint {
   margin-top: 2px;
-  color: #64646e;
-  font-size: 11px;
+  color: #6b7280;
+  font-size: 11.5px;
   font-weight: 400;
 }
 
@@ -420,15 +442,22 @@ function forwardFieldUpdate(field: CardField, value: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-inline: 4px;
-  color: theme("colors.muted");
+  padding-inline: 2px;
+  color: #525866;
   font-size: 12px;
 }
 
 .dirty-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #525866;
+  font-size: 12px;
+  font-weight: 500;
 }
 .dirty-status[data-state="dirty"]::before {
   width: 6px;
@@ -440,13 +469,12 @@ function forwardFieldUpdate(field: CardField, value: string) {
 
 .footer-reset {
   min-height: 30px;
-  gap: 5px;
-  padding: 0 6px;
-  color: #525866;
+  gap: 6px;
+  padding: 0 12px;
   font-size: 12px;
 }
 .studio-notice:not(:empty) {
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 .studio-notice[data-state="degraded"] {
   background: #fffbeb;
