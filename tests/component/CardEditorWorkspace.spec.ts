@@ -612,5 +612,11 @@ describe("CardEditorWorkspace", () => {
     expect(mobileMedia).toMatch(
       /\.card-editor-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)[^}]*env\(safe-area-inset-bottom\)/,
     );
+    expect(mobileMedia).toMatch(
+      /\.editor-preview-region\s*\{[^}]*transition:\s*min-height/,
+    );
+    expect(mobileMedia).toMatch(
+      /\.card-editor-workspace\.is-preview-expanded\s+\.editor-controls\s*\{[^}]*grid-template-rows:\s*0fr/,
+    );
   });
 });

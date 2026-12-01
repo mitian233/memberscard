@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import CardInspector, {
   type InspectorGroup,
 } from "@/components/editor/CardInspector.vue";
@@ -68,7 +68,32 @@ const emit = defineEmits<{
 }>();
 
 const uploadInput = useTemplateRef<HTMLInputElement>("uploadInput");
+const toolbarWrapperRef = useTemplateRef<HTMLElement>("toolbarWrapper");
 const previewExpanded = ref(false);
+const mobileChromeHeight = ref(72);
+let toolbarObserver: ResizeObserver | undefined;
+
+function syncMobileChromeHeight(): void {
+  const height = toolbarWrapperRef.value?.getBoundingClientRect().height ?? 0;
+  if (height > 0) {
+    mobileChromeHeight.value = Math.ceil(height) + 12;
+  }
+}
+
+onMounted(() => {
+  syncMobileChromeHeight();
+  if (toolbarWrapperRef.value && typeof ResizeObserver !== "undefined") {
+    toolbarObserver = new ResizeObserver(() => {
+      syncMobileChromeHeight();
+    });
+    toolbarObserver.observe(toolbarWrapperRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  toolbarObserver?.disconnect();
+  toolbarObserver = undefined;
+});
 
 function uploadAvatar(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -131,9 +156,10 @@ function forwardFieldUpdate(field: CardField, value: string) {
   <main
     class="card-editor-workspace bg-studio text-ink"
     :class="{ 'is-preview-expanded': previewExpanded }"
+    :style="{ '--mobile-chrome-height': `${mobileChromeHeight}px` }"
     aria-label="会员证编辑器"
   >
-    <header class="editor-toolbar-wrapper">
+    <header ref="toolbarWrapper" class="editor-toolbar-wrapper">
       <CardToolbar
         compact
         :template-id="props.template.id"
@@ -532,7 +558,9 @@ function forwardFieldUpdate(field: CardField, value: string) {
 
 @media (prefers-reduced-motion: reduce) {
   .card-editor-workspace,
-  .editor-controls {
+  .editor-preview-region,
+  .editor-controls,
+  .editor-controls-inner {
     transition: none;
   }
 }
@@ -540,8 +568,8 @@ function forwardFieldUpdate(field: CardField, value: string) {
 @media (max-width: 64rem) {
   .card-editor-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    row-gap: 12px;
+    grid-template-rows: auto auto auto;
+    row-gap: 0;
     padding: 0 max(12px, env(safe-area-inset-right))
       calc(12px + env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left));
@@ -549,10 +577,6 @@ function forwardFieldUpdate(field: CardField, value: string) {
 
   .card-editor-workspace.is-preview-expanded {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr 0fr;
-    row-gap: 0px;
-    height: 100svh;
-    overflow: hidden;
   }
 
   .editor-toolbar-wrapper {
@@ -569,36 +593,47 @@ function forwardFieldUpdate(field: CardField, value: string) {
     grid-row: auto;
   }
   .editor-controls {
+    display: grid;
+    grid-template-rows: 1fr;
+    margin-top: 12px;
     padding: 0;
-    max-height: 1400px;
     transition:
-      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 220ms ease,
-      max-height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin-top 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .editor-controls-inner {
     width: 100%;
     height: auto;
+    min-height: 0;
+    overflow: hidden;
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
   }
   .card-editor-workspace.is-preview-expanded .editor-controls {
-    max-height: 0;
-    opacity: 0;
-    transform: translateY(36px);
-    overflow: hidden;
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    transform: none;
+    opacity: 1;
     pointer-events: none;
   }
-  .card-editor-workspace.is-preview-expanded .editor-stage {
-    min-height: 0;
-    padding-top: 12px;
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  .card-editor-workspace.is-preview-expanded .editor-preview-region {
-    min-height: 0;
-    height: 100%;
+  .card-editor-workspace.is-preview-expanded .editor-controls-inner {
+    opacity: 0;
+    transform: translateY(36px);
   }
   .editor-preview-region {
-    min-height: 0;
+    min-height: clamp(
+      240px,
+      calc(min(100vw - 50px, 720px) * 0.6667 + 112px),
+      592px
+    );
     padding: 28px 12px 82px;
+    transition: min-height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-editor-workspace.is-preview-expanded .editor-preview-region {
+    min-height: calc(
+      100svh - var(--mobile-chrome-height, 72px) - env(safe-area-inset-bottom)
+    );
   }
 }
 </style>
