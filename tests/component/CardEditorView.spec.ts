@@ -356,10 +356,13 @@ describe("CardEditorView", () => {
     await nextTick();
 
     const dialog = wrapper.get('[role="dialog"]');
-    expect(dialog.get("h2").text()).toBe("切换会员证模板？");
-    expect(dialog.text()).toContain("当前修改将被重置。");
+    expect(dialog.get("h2").text()).toBe("切换到「经典版」？");
+    const description = dialog.get(".editor-dialog-body p");
+    expect(description.text()).toBe("当前已编辑的文字与头像将恢复默认。");
+    expect(description.attributes("id")).toBeTruthy();
+    expect(dialog.attributes("aria-describedby")).toBe(description.attributes("id"));
     expect(dialog.get(".template-dialog-cancel").text()).toBe("保留当前修改");
-    expect(dialog.get(".template-dialog-confirm").text()).toBe("继续切换");
+    expect(dialog.get(".template-dialog-confirm").text()).toBe("切换到经典版");
 
     await dialog.get(".template-dialog-cancel").trigger("click");
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
@@ -378,6 +381,13 @@ describe("CardEditorView", () => {
     );
     expect(currentWorkspaceDocument(wrapper).templateId).toBe("legacy");
     expect(workspace(wrapper).props("activeGroup")).toBe("basic");
+
+    child.vm.$emit("update-field", "name", "再次修改");
+    await nextTick();
+    child.vm.$emit("template-change", "current");
+    await nextTick();
+    expect(wrapper.get('[role="dialog"] h2').text()).toBe("切换到「新版」？");
+    expect(wrapper.get(".template-dialog-confirm").text()).toBe("切换到新版");
   });
 
   it("closes template confirmation from Escape/backdrop and can request it again", async () => {

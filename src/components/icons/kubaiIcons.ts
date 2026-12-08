@@ -5,7 +5,9 @@ export type KubaiIconName =
   | "rotate-ccw"
   | "image-plus"
   | "copy"
-  | "download";
+  | "download"
+  | "arrow-left-right"
+  | "x";
 
 export interface KubaiIconMask {
   readonly id: string;
@@ -37,6 +39,15 @@ const SLIDERS_KNOB_BOTTOM =
  * Static outline icons (stroke 2, 24x24 grid) exported from kubai-icons/styles/line.
  */
 export const KUBAI_ICONS: Record<KubaiIconName, KubaiIconDefinition> = {
+  "arrow-left-right": {
+    elements: [
+      { d: "M20 8L4 8M8 12L4 8L8 4" },
+      { d: "M4 16L20 16M16 12L20 16L16 20" },
+    ],
+  },
+  x: {
+    elements: [{ d: "M6 6L18 18M18 6L6 18" }],
+  },
   maximize: {
     elements: [
       { d: "M10 4L4 4L4 10M4 4L10.25 10.25" },

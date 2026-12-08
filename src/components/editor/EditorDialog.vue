@@ -3,21 +3,25 @@ import { computed, ref, watch } from "vue";
 import {
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogOverlay,
   DialogPortal,
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 import { moveDialogTabFocus, useDialogOpener } from "./dialogFocus";
 
 interface EditorDialogProps {
   open: boolean;
   title: string;
+  description?: string;
   closeLabel?: string;
 }
 
 const props = withDefaults(defineProps<EditorDialogProps>(), {
   closeLabel: "关闭",
+  description: "",
 });
 
 const emit = defineEmits<{
@@ -52,32 +56,44 @@ function updateOpen(nextOpen: boolean) {
         :disabled="portalHost === null"
       >
         <DialogOverlay
-          class="editor-dialog-backdrop fixed inset-0 grid place-items-center bg-slate-950/60"
+          class="editor-dialog-backdrop fixed inset-0 grid place-items-center"
           @click.self="updateOpen(false)"
           @pointerdown.left.self="updateOpen(false)"
         />
         <DialogContent
           as="section"
-          class="editor-dialog-panel fixed left-1/2 top-1/2 z-[1001] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-surface text-ink shadow-xl"
+          class="editor-dialog-panel fixed left-1/2 top-1/2 z-[1001] -translate-x-1/2 -translate-y-1/2"
           aria-modal="true"
-          :aria-describedby="undefined"
+          v-bind="props.description ? {} : { 'aria-describedby': undefined }"
           @keydown.capture="moveDialogTabFocus"
           @escape-key-down.prevent="updateOpen(false)"
           @close-auto-focus.prevent
         >
           <header class="editor-dialog-header">
-            <DialogTitle class="editor-dialog-title font-semibold">{{
-              props.title
-            }}</DialogTitle>
+            <div class="editor-dialog-heading">
+              <slot name="icon" />
+              <DialogTitle class="editor-dialog-title font-semibold">{{
+                props.title
+              }}</DialogTitle>
+            </div>
             <DialogClose
-              class="ui-button ui-button-quiet editor-dialog-close"
+              class="editor-dialog-close"
               type="button"
               :aria-label="props.closeLabel"
             >
-              {{ props.closeLabel }}
+              <span class="editor-dialog-close-pill" aria-hidden="true">
+                <KubaiIcon name="x" :size="15" />
+              </span>
+              <span class="sr-only">{{ props.closeLabel }}</span>
             </DialogClose>
           </header>
           <div class="editor-dialog-body">
+            <DialogDescription
+              v-if="props.description"
+              class="editor-dialog-description"
+            >
+              {{ props.description }}
+            </DialogDescription>
             <slot />
           </div>
           <div v-if="$slots.actions" class="editor-dialog-actions">
@@ -97,44 +113,94 @@ function updateOpen(nextOpen: boolean) {
     max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
   overflow: auto;
+  background-color: rgba(15, 23, 42, 0.3);
+  backdrop-filter: blur(8px);
 }
 
 .editor-dialog-panel {
   box-sizing: border-box;
-  width: min(calc(100% - 2rem), 40rem);
+  width: calc(100% - 2rem);
+  max-width: 23.5rem;
   max-height: min(
     100%,
     calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))
   );
   overflow: auto;
-  padding: max(1rem, env(safe-area-inset-top))
-    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
+  padding: max(1.25rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 20px;
   background-color: rgb(var(--color-surface));
   color: rgb(var(--color-ink));
+  box-shadow:
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .editor-dialog-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+
+.editor-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
 }
 
 .editor-dialog-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1rem;
   line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .editor-dialog-close {
+  display: grid;
   min-width: 44px;
   min-height: 44px;
   flex: 0 0 auto;
+  place-items: center;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(var(--color-muted));
+  cursor: pointer;
+}
+
+.editor-dialog-close-pill {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 999px;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.editor-dialog-close:hover .editor-dialog-close-pill {
+  background-color: rgb(var(--color-surface-subtle));
+  color: rgb(var(--color-ink));
 }
 
 .editor-dialog-body {
-  margin-top: 1rem;
+  margin-top: 0.625rem;
+  color: rgb(var(--color-muted));
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.editor-dialog-description {
+  margin: 0;
 }
 
 .editor-dialog-actions {
@@ -153,18 +219,50 @@ function updateOpen(nextOpen: boolean) {
 
 .editor-dialog-close:focus-visible,
 .editor-dialog-panel :deep(:focus-visible) {
-  outline: 3px solid rgb(var(--color-accent));
-  outline-offset: 3px;
+  outline: 2px solid rgb(var(--color-accent));
+  outline-offset: 2px;
 }
 
 @media (prefers-color-scheme: dark) {
   .editor-dialog-backdrop {
-    background-color: rgba(2, 6, 23, 0.75);
+    background-color: rgba(2, 6, 23, 0.6);
   }
 
   .editor-dialog-panel {
-    border: 1px solid var(--color-line);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    border-color: var(--color-line);
+    box-shadow:
+      0 24px 56px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editor-dialog-backdrop {
+    animation: editor-dialog-fade-in 160ms ease-out both;
+  }
+
+  .editor-dialog-panel {
+    animation: editor-dialog-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes editor-dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes editor-dialog-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.97;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
   }
 }
 </style>

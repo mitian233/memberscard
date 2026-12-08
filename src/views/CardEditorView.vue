@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import CardEditorWorkspace from "@/components/editor/CardEditorWorkspace.vue";
 import EditorDialog from "@/components/editor/EditorDialog.vue";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 import type { InspectorGroup } from "@/components/editor/CardInspector.vue";
 import {
   type CardTemplateRegistry,
@@ -47,7 +48,11 @@ const avatarWorkflow = useAvatarUploadWorkflow(editor, props.avatarLoader);
 const exportWorkflow = useCardExportWorkflow(editor, props.exportOptions);
 
 const activeGroup = ref<InspectorGroup>("basic");
-const templateDialogOpen = ref(false);
+const pendingTemplateName = computed(() => {
+  const id = editor.pendingTemplateId.value;
+  if (id === null) return null;
+  return id === "current" ? "新版" : "经典版";
+});
 
 const avatarWorking = computed(() => avatarWorkflow.working.value);
 const busy = computed(() => editor.isBusy.value || avatarWorking.value);
@@ -72,10 +77,6 @@ const copyUnavailableReason = computed(
 
 function handleTemplateChange(id: TemplateId): void {
   const result = editor.requestTemplateChange(id);
-  if (result === "confirmation-required") {
-    templateDialogOpen.value = true;
-    return;
-  }
   if (result === "changed") {
     activeGroup.value = "basic";
   }
@@ -83,12 +84,10 @@ function handleTemplateChange(id: TemplateId): void {
 
 function cancelTemplateChange(): void {
   editor.cancelTemplateChange();
-  templateDialogOpen.value = false;
 }
 
 function confirmTemplateChange(): void {
   const confirmed = editor.confirmTemplateChange();
-  templateDialogOpen.value = false;
   if (confirmed !== null) {
     activeGroup.value = "basic";
   }
@@ -170,15 +169,22 @@ function handleResetAll(): void {
   />
 
   <EditorDialog
-    :open="templateDialogOpen"
-    title="切换会员证模板？"
+    :open="pendingTemplateName !== null"
+    :title="pendingTemplateName ? `切换到「${pendingTemplateName}」？` : ''"
+    :description="
+      pendingTemplateName ? '当前已编辑的文字与头像将恢复默认。' : ''
+    "
     @close="cancelTemplateChange"
   >
-    <p>当前修改将被重置。</p>
+    <template #icon>
+      <span class="template-dialog-icon" aria-hidden="true">
+        <KubaiIcon name="arrow-left-right" :size="15" />
+      </span>
+    </template>
     <template #actions>
       <div class="template-dialog-actions">
         <button
-          class="ui-button ui-button-quiet template-dialog-cancel"
+          class="ui-button ui-button-secondary template-dialog-cancel"
           type="button"
           @click="cancelTemplateChange"
         >
@@ -189,7 +195,7 @@ function handleResetAll(): void {
           type="button"
           @click="confirmTemplateChange"
         >
-          继续切换
+          切换到{{ pendingTemplateName }}
         </button>
       </div>
     </template>
@@ -197,10 +203,45 @@ function handleResetAll(): void {
 </template>
 
 <style scoped>
+.template-dialog-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #f8f9fb 0%, #eceff4 100%);
+  color: #3f4451;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
 .template-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.template-dialog-cancel,
+.template-dialog-confirm {
+  padding-inline: 0.75rem;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.template-dialog-confirm {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #686d76, #525760);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.template-dialog-confirm:enabled:hover {
+  background: linear-gradient(180deg, #5d626b, #454a53);
 }
 
 .template-dialog-actions :deep(button) {
@@ -209,13 +250,30 @@ function handleResetAll(): void {
 }
 
 .template-dialog-actions :deep(button:focus-visible) {
-  outline: 3px solid #2563eb;
-  outline-offset: 3px;
+  outline: 2px solid rgb(var(--color-accent));
+  outline-offset: 2px;
 }
 
 @media (prefers-color-scheme: dark) {
-  .template-dialog-actions :deep(button:focus-visible) {
-    outline-color: #60a5fa;
+  .template-dialog-icon {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, #262b36 0%, #1d212a 100%);
+    color: #e4e4e7;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  .template-dialog-confirm {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #4b5260, #3a404c);
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .template-dialog-confirm:enabled:hover {
+    background: linear-gradient(180deg, #565e6d, #444b59);
   }
 }
 </style>
