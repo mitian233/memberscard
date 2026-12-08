@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef } from "vue";
 import { Label, TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 import type {
   AvatarTransform,
   CardDocument,
@@ -241,20 +242,7 @@ function stopRangeDrag() {
             @click="handleTabClick($event, 'basic')"
             @keydown="handleTabKeydown($event, 'basic')"
           >
-            <svg
-              class="tab-icon"
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
-            </svg>
+            <KubaiIcon name="user" class="tab-icon" :size="14" />
             <span>基本信息</span>
             <svg class="tab-fillet right" viewBox="0 0 14 14" aria-hidden="true">
               <path
@@ -291,21 +279,7 @@ function stopRangeDrag() {
                 stroke-width="1"
               />
             </svg>
-            <svg
-              class="tab-icon"
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            >
-              <path
-                d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 3v6m5 0v6m-8 0v6"
-              />
-            </svg>
+            <KubaiIcon name="sliders" class="tab-icon" :size="14" />
             <span>头像位置</span>
           </button>
         </TabsTrigger>

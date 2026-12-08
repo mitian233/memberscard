@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 
 const props = defineProps<{
   busy: boolean;
@@ -55,21 +56,7 @@ function requestExport() {
         @click="requestCopy"
       >
         <span v-if="copying" class="ui-spinner size-3.5" aria-hidden="true" />
-        <svg
-          v-else
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="8" y="8" width="12" height="12" rx="2" />
-          <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-        </svg>
+        <KubaiIcon v-else name="copy" :size="14" />
         {{ copying ? "正在复制…" : "复制图片" }}
       </button>
       <button
@@ -81,20 +68,7 @@ function requestExport() {
         @click="requestExport"
       >
         <span v-if="exporting" class="ui-spinner size-3.5" aria-hidden="true" />
-        <svg
-          v-else
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-        </svg>
+        <KubaiIcon v-else name="download" :size="14" />
         {{ exporting ? "正在导出…" : "保存 PNG · 4×" }}
       </button>
     </div>

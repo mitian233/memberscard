@@ -7,6 +7,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 
 const emit = defineEmits<{
   open: [];
@@ -127,19 +128,7 @@ watch(expanded, async () => {
           :aria-pressed="expanded"
           @click="setExpanded(true)"
         >
-          <svg
-            aria-hidden="true"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" />
-          </svg>
+          <KubaiIcon name="maximize" :size="13" />
           完整预览
         </button>
       </div>

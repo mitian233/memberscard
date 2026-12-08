@@ -7,6 +7,7 @@ import CardToolbar from "@/components/editor/CardToolbar.vue";
 import ExportActions from "@/components/editor/ExportActions.vue";
 import FabricCardCanvas from "@/components/editor/FabricCardCanvas.vue";
 import FullPreviewShell from "@/components/editor/FullPreviewShell.vue";
+import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 import type {
   CanvasSettledPayload,
   CanvasSyncRequest,
@@ -240,19 +241,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
               :disabled="props.busy"
               @click="resetAll"
             >
-              <svg
-                aria-hidden="true"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
-              </svg>
+              <KubaiIcon name="rotate-ccw" :size="14" />
             </button>
           </template>
         </FullPreviewShell>
@@ -284,21 +273,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
           @drop.prevent="dropAvatar"
         >
           <span class="upload-icon" aria-hidden="true">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h6m-3-3v6M3 17l5-5 4 4 3-3 6 6"
-              />
-              <circle cx="9" cy="8" r="1" />
-            </svg>
+            <KubaiIcon name="image-plus" :size="18" />
           </span>
           <span>
             <span class="upload-title">更换会员头像</span>
@@ -326,19 +301,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
             :disabled="props.busy"
             @click="resetAll"
           >
-            <svg
-              aria-hidden="true"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7" />
-            </svg>
+            <KubaiIcon name="rotate-ccw" :size="13" />
             全部重置
           </button>
           <p
