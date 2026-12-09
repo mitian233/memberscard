@@ -106,17 +106,24 @@ export async function prepareAlbumImage(
   return { tool, filePath, api };
 }
 
-export async function postCardNote(blob: Blob, tool = getMiniTool(), readDataUri = toDataUri): Promise<void> {
+export async function postCardNote(
+  blob: Blob,
+  tool = getMiniTool(),
+  readDataUri = toDataUri,
+  beforeOpen?: () => boolean
+): Promise<boolean> {
   if (!tool) throw new MiniToolError('请在小红书小工具内发笔记。');
   const build = await getBuildVersion(tool);
   if (typeof tool.postNote !== 'function' || !isClientVersionAtLeast(build, 9430)) {
     throw new MiniToolError('当前小红书版本不支持此操作，请更新客户端。');
   }
   const filePath = await prepareTempImage(blob, tool, readDataUri);
+  if (beforeOpen && !beforeOpen()) return false;
   await tool.postNote({
     title: '我的成员卡', content: '做了一张自己的成员卡，一起来试试吧！', pageType: 'photo_publish',
     mediaInfo: { image_resources: [{ url: filePath }] }
   });
+  return true;
 }
 
 export function miniToolErrorMessage(error: unknown): string {

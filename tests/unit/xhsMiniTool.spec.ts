@@ -47,6 +47,25 @@ describe('小红书容器导出能力', () => {
     expect(payload?.title.length).toBeLessThanOrEqual(20);
     expect(payload?.content.length).toBeLessThanOrEqual(1000);
   });
+  it('reports the note handoff only after a valid native temporary path exists', async () => {
+    const tool = mockTool(9560000);
+    let finish!: (value: { filePath: string }) => void;
+    vi.mocked(tool.writeTempFile!).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const onOpening = vi.fn(() => true);
+    const result = postCardNote(card, tool, read, onOpening);
+    await vi.waitFor(() => expect(tool.writeTempFile).toHaveBeenCalledOnce());
+    expect(onOpening).not.toHaveBeenCalled();
+    expect(tool.postNote).not.toHaveBeenCalled();
+    finish({ filePath: 'temp/ready.png' });
+    await expect(result).resolves.toBe(true);
+    expect(onOpening).toHaveBeenCalledOnce();
+    expect(onOpening).toHaveBeenCalledBefore(tool.postNote!);
+  });
+  it('does not open the note after the owner invalidates the pending export', async () => {
+    const tool = mockTool(9560000);
+    await expect(postCardNote(card, tool, read, () => false)).resolves.toBe(false);
+    expect(tool.postNote).not.toHaveBeenCalled();
+  });
   it('provides non-container and permissions feedback', async () => {
     await expect(postCardNote(card, undefined, read)).rejects.toThrow('请在小红书');
     const denied = { errMsg: 'saveMediaToPhotosAlbum:fail permission denied' };
