@@ -372,7 +372,12 @@ function createSession(): void {
 
 function setupResizeObserver(): void {
   const host = hostRef.value;
-  if (host === null || typeof ResizeObserver === "undefined") return;
+  if (host === null) return;
+  if (typeof ResizeObserver === "undefined") {
+    window.addEventListener("resize", scheduleMeasurement);
+    scheduleMeasurement();
+    return;
+  }
 
   observer = new ResizeObserver(() => {
     scheduleMeasurement();
@@ -404,6 +409,7 @@ onBeforeUnmount(() => {
   isMounted.value = false;
   stopRevisionWatch?.();
   stopRevisionWatch = undefined;
+  window.removeEventListener("resize", scheduleMeasurement);
   observer?.disconnect();
   observer = undefined;
   clearSwitchTimers();
@@ -501,7 +507,7 @@ watch(
 
 .switch-snapshot {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 2;
   display: block;
   width: 100%;
@@ -531,6 +537,19 @@ watch(
   box-shadow: 0 28px 64px rgba(15, 23, 42, 0.24), 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
+@supports not (aspect-ratio: 3 / 2) {
+  .preview-host::before {
+    content: "";
+    display: block;
+    padding-top: 66.6667%;
+  }
+  .preview-host :deep(.canvas-container) {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+  }
+}
+
 .preview-canvas {
   display: block;
   max-width: 100%;
@@ -547,7 +566,7 @@ watch(
 
 .loading-overlay {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: grid;
   place-content: center;
   justify-items: center;

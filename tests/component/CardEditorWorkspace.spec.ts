@@ -597,6 +597,7 @@ describe("CardEditorWorkspace", () => {
     expect(scopedStyle).toBeTruthy();
     expect(scopedStyle).not.toMatch(/position\s*:\s*fixed/i);
     expect(source).toMatch(/\.editor-preview-region\s*\{[^}]*radial-gradient\(/);
+    expect(source).toMatch(/--rail-width:\s*312px/);
     expect(source).toMatch(/--rail-width:\s*clamp\(312px,[^,]+,\s*336px\)/);
     expect(source).toMatch(/\.editor-controls\s*\{[^}]*grid-column:\s*1[^}]*min-width:\s*0/);
     expect(source).toMatch(/\.editor-stage\s*\{[^}]*grid-column:\s*2[^}]*min-width:\s*0/);
@@ -610,7 +611,7 @@ describe("CardEditorWorkspace", () => {
       /\.editor-toolbar-wrapper\s*\{[^}]*position:\s*sticky/,
     );
     expect(mobileMedia).toMatch(
-      /\.card-editor-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)[^}]*env\(safe-area-inset-bottom\)/,
+      /\.card-editor-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)[^}]*var\(--safe-area-inset-bottom,\s*env\(safe-area-inset-bottom,\s*0px\)\)/,
     );
     expect(mobileMedia).toMatch(
       /\.editor-preview-region\s*\{[^}]*transition:\s*min-height/,

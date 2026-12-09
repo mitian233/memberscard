@@ -13,6 +13,8 @@ import type {
 export type InspectorGroup = "basic" | "avatar";
 type AvatarNumberField = "left" | "top" | "scale";
 
+const focusedSlider = ref<string | null>(null);
+
 const props = defineProps<{
   document: CardDocument;
   template: CardTemplateDefinition;
@@ -301,7 +303,7 @@ function stopRangeDrag() {
             :key="field"
             class="inspector-field"
           >
-            <div class="field-pill">
+            <div class="field-pill" :class="{ 'is-invalid': fieldError(field) }">
               <Label class="field-label" :for="fieldControlId(field)">
                 {{ fieldLabels[field] }}
               </Label>
@@ -372,6 +374,7 @@ function stopRangeDrag() {
             <div class="avatar-control-pair">
               <div
                 class="slider-well"
+                :class="{ 'is-focused': focusedSlider === field }"
                 :data-dragging="draggingSlider === field ? 'true' : 'false'"
                 :data-disabled="props.disabled ? 'true' : 'false'"
               >
@@ -397,7 +400,8 @@ function stopRangeDrag() {
                   @pointermove="handleRangePointerMove(field)"
                   @pointerup="stopRangeDrag"
                   @pointercancel="stopRangeDrag"
-                  @blur="stopRangeDrag"
+                  @focus="focusedSlider = field"
+                  @blur="focusedSlider = null; stopRangeDrag()"
                   @input="handleAvatarNumberInput(field, $event)"
                 />
               </div>
@@ -570,7 +574,7 @@ function stopRangeDrag() {
     0 0 0 2px rgba(37, 99, 235, 0.25);
 }
 
-.field-pill:has(.inspector-input[aria-invalid="true"]) {
+.field-pill.is-invalid {
   box-shadow:
     inset 0 1.5px 3px rgba(15, 23, 42, 0.07),
     inset 0 0 0 1.5px rgba(185, 28, 28, 0.65);
@@ -684,7 +688,7 @@ function stopRangeDrag() {
   opacity: 0.6;
 }
 
-.slider-well:has(.avatar-range:focus-visible) {
+.slider-well.is-focused {
   box-shadow:
     inset 0 1px 2px rgba(15, 23, 42, 0.05),
     0 0 0 2px rgba(37, 99, 235, 0.25);
@@ -810,14 +814,14 @@ function stopRangeDrag() {
   }
 
   .field-pill:focus-within,
-  .slider-well:has(.avatar-range:focus-visible) {
+  .slider-well.is-focused {
     background: linear-gradient(180deg, #181c25 0%, #1e232e 100%);
     box-shadow:
       inset 0 1px 2px rgba(0, 0, 0, 0.3),
       0 0 0 2px rgba(96, 165, 250, 0.38);
   }
 
-  .field-pill:has(.inspector-input[aria-invalid="true"]) {
+  .field-pill.is-invalid {
     box-shadow:
       inset 0 1.5px 3px rgba(0, 0, 0, 0.4),
       inset 0 0 0 1.5px rgba(248, 113, 113, 0.72);

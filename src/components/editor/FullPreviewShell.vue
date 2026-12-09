@@ -66,6 +66,8 @@ onMounted(() => {
       syncThumb();
     });
     observer.observe(modeGroupRef.value);
+  } else {
+    window.addEventListener("resize", syncThumb);
   }
   if (typeof globalThis.document !== "undefined") {
     globalThis.document.addEventListener("keydown", handleDocumentKeydown);
@@ -73,6 +75,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", syncThumb);
   observer?.disconnect();
   observer = undefined;
   if (typeof globalThis.document !== "undefined") {
@@ -147,12 +150,16 @@ watch(expanded, async () => {
   box-sizing: border-box;
   display: grid;
   min-width: 0;
-  width: min(100%, 720px, max(320px, calc((100svh - 175px) * 1.5)));
+  width: 100%;
+  max-width: 720px;
+  width: min(100%, 720px, max(320px, calc((var(--app-height, 100svh) - 175px) * 1.5)));
   transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .full-preview-shell.is-expanded {
-  width: min(100%, max(320px, calc((100svh - 160px) * 1.5)));
+  width: 100%;
+  max-width: none;
+  width: min(100%, max(320px, calc((var(--app-height, 100svh) - 160px) * 1.5)));
 }
 
 .full-preview-content {
@@ -164,13 +171,16 @@ watch(expanded, async () => {
 
 .island-dock {
   position: absolute;
-  inset-inline: 0;
+  left: 0;
+  right: 0;
   bottom: 20px;
   z-index: 10;
   display: flex;
+  width: -webkit-max-content;
   width: max-content;
   max-width: calc(100% - 16px);
-  margin-inline: auto;
+  margin-left: auto;
+  margin-right: auto;
   align-items: center;
   gap: 6px;
   padding: 5px 7px;
@@ -304,7 +314,7 @@ watch(expanded, async () => {
     width: min(100%, 720px);
   }
   .full-preview-shell.is-expanded {
-    width: min(100%, max(280px, calc((100svh - 190px) * 1.5)));
+    width: min(100%, max(280px, calc((var(--app-height, 100svh) - 190px) * 1.5)));
   }
   .island-dock {
     bottom: 14px;

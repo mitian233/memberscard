@@ -29,11 +29,14 @@ export interface BrowserResourceEnvironment {
 }
 
 function escapeCssFamily(family: string): string {
-  return family.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return family.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
 function cssFamily(family?: string): string {
-  return family === undefined ? "sans-serif" : `"${escapeCssFamily(family)}"`;
+  if (family === undefined) return "sans-serif";
+  if (/^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/i.test(family)) return family;
+  if (family.includes(",")) return family;
+  return `"${escapeCssFamily(family)}"`;
 }
 
 function createDefaultEnvironment(): BrowserResourceEnvironment {
@@ -47,7 +50,9 @@ function createDefaultEnvironment(): BrowserResourceEnvironment {
       return document.createElement("canvas").getContext("2d");
     },
     loadFabricImage(source: string) {
-      return FabricImage.fromURL(source, { crossOrigin: "anonymous" });
+      return import.meta.env.XHS
+        ? FabricImage.fromURL(source)
+        : FabricImage.fromURL(source, { crossOrigin: "anonymous" });
     },
   };
 }
@@ -102,24 +107,26 @@ export function createBrowserAssetLoader(
   async function waitForFonts(
     families: readonly string[],
   ): Promise<ResourceStatus> {
-    const unique = uniqueFamilies(families);
+    const unique = uniqueFamilies(families).filter((family) => !import.meta.env.XHS || /(?:^|,)\s*["']?Poppins["']?\s*(?:,|$)/i.test(family)).map((family) => import.meta.env.XHS ? "Poppins" : family);
     if (unique.length === 0) return readyStatus();
 
     const fonts = resolvedEnvironment.fonts;
     if (!fonts) return degradedFontStatus();
 
-    const loads = unique.map((family) => {
-      const shorthand = `1em ${cssFamily(family)}`;
+    const requests = unique.reduce<string[]>((list, family) => {
+      if (import.meta.env.XHS) list.push(`400 1em ${cssFamily(family)}`, `700 1em ${cssFamily(family)}`);
+      else list.push(`1em ${cssFamily(family)}`);
+      return list;
+    }, []);
+    const loads = requests.map((shorthand) => {
       try {
-        return Promise.resolve(fonts.load(shorthand));
+        return Promise.resolve(import.meta.env.XHS ? fonts.load(shorthand, "AéĀ") : fonts.load(shorthand));
       } catch (error) {
         return Promise.reject(error);
       }
     });
-    const results = await Promise.allSettled(loads);
-    const loaded = results.every(
-      (result) => result.status === "fulfilled" && result.value.length > 0,
-    );
+    const results = await Promise.all(loads.map((load) => load.then((faces) => faces.length > 0, () => false)));
+    const loaded = results.every(Boolean);
     return loaded ? readyStatus() : degradedFontStatus();
   }
 

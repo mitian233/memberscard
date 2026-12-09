@@ -42,6 +42,8 @@ interface Props {
   canvasController?: CardCanvasController;
 }
 
+const minitool = Boolean(import.meta.env.XHS);
+
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -88,10 +90,13 @@ onMounted(() => {
       syncMobileChromeHeight();
     });
     toolbarObserver.observe(toolbarWrapperRef.value);
+  } else {
+    window.addEventListener("resize", syncMobileChromeHeight);
   }
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", syncMobileChromeHeight);
   toolbarObserver?.disconnect();
   toolbarObserver = undefined;
 });
@@ -277,7 +282,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
           </span>
           <span>
             <span class="upload-title">更换会员头像</span>
-            <span class="upload-hint">PNG, JPG, WebP · 点击或拖拽图片</span>
+            <span class="upload-hint">{{ minitool ? "点击选择头像图片" : "PNG, JPG, WebP · 点击或拖拽图片" }}</span>
           </span>
         </button>
         <CardInspector
@@ -319,18 +324,25 @@ function forwardFieldUpdate(field: CardField, value: string) {
 
 <style scoped>
 .card-editor-workspace {
-  --rail-width: clamp(312px, 24vw, 336px);
+  --rail-width: 312px;
   display: grid;
   grid-template-columns: calc(var(--rail-width) - 26px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   column-gap: 16px;
-  min-height: 100svh;
+  min-height: 100vh;
+  min-height: var(--app-height, 100vh);
   padding: 0 14px 14px;
   background-color: rgb(var(--color-studio));
   color: rgb(var(--color-ink));
   transition:
     grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1),
     column-gap 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (width: clamp(312px, 24vw, 336px)) {
+  .card-editor-workspace {
+    --rail-width: clamp(312px, 24vw, 336px);
+  }
 }
 
 .card-editor-workspace.is-preview-expanded {
@@ -471,7 +483,8 @@ function forwardFieldUpdate(field: CardField, value: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-inline: 2px;
+  padding-left: 2px;
+  padding-right: 2px;
   color: #525866;
   font-size: 12px;
 }
@@ -535,9 +548,10 @@ function forwardFieldUpdate(field: CardField, value: string) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     row-gap: 0;
-    padding: 0 max(12px, env(safe-area-inset-right))
-      calc(12px + env(safe-area-inset-bottom))
-      max(12px, env(safe-area-inset-left));
+    padding: 0 12px 12px;
+    padding: 0 max(12px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+      calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+      max(12px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
   }
 
   .card-editor-workspace.is-preview-expanded {
@@ -549,7 +563,8 @@ function forwardFieldUpdate(field: CardField, value: string) {
     top: 0;
     z-index: 20;
     flex-wrap: wrap;
-    padding: max(6px, env(safe-area-inset-top)) 0 4px;
+    padding: 6px 0 4px;
+    padding: max(6px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 0 4px;
   }
 
   .editor-stage,
@@ -587,6 +602,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
     transform: translateY(36px);
   }
   .editor-preview-region {
+    min-height: 320px;
     min-height: clamp(
       240px,
       calc(min(100vw - 50px, 720px) * 0.6667 + 112px),
@@ -597,7 +613,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
   }
   .card-editor-workspace.is-preview-expanded .editor-preview-region {
     min-height: calc(
-      100svh - var(--mobile-chrome-height, 72px) - env(safe-area-inset-bottom)
+      var(--app-height, 100vh) - var(--mobile-chrome-height, 72px) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
     );
   }
 }

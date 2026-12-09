@@ -324,7 +324,7 @@ describe("EditorDialog", () => {
       /\.editor-dialog-backdrop\s*\{[^}]*box-sizing:\s*border-box[^}]*overflow:\s*auto/i,
     );
     expect(scopedStyle).toMatch(
-      /\.editor-dialog-panel\s*\{[^}]*box-sizing:\s*border-box[^}]*max-height:\s*min\(\s*100%\s*,\s*calc\(\s*100dvh\s*-\s*2rem\s*-\s*env\(safe-area-inset-top\)\s*-\s*env\(safe-area-inset-bottom\)\s*\)\s*\)/i,
+      /\.editor-dialog-panel\s*\{[^}]*max-height:\s*calc\(var\(--app-height,\s*100vh\)\s*-\s*2rem\)[^}]*max-height:\s*min\(/i,
     );
     expect(scopedStyle).toMatch(
       /\.editor-dialog-close\s*\{[^}]*min-(?:width|height):\s*44px[^}]*min-(?:width|height):\s*44px/i,

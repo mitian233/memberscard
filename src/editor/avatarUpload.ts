@@ -1,3 +1,4 @@
+import { prepareAvatarPreview } from '@/xhs/avatarPreview';
 import { clampAvatarTransform, getCoverScale } from "@/editor/avatarGeometry";
 import type {
   AvatarFrameDefinition,
@@ -146,6 +147,15 @@ export async function loadAvatarFile(
     throw new AvatarUploadError(validation.code, validation.message);
   }
 
+  if (import.meta.env.XHS && environment === defaultEnvironment) {
+    try {
+      const preview = await prepareAvatarPreview(file);
+      return centerAvatar(preview.source, preview, frame);
+    } catch (error) {
+      throw new AvatarUploadError("load-failed", LOAD_FAILED_MESSAGE, error);
+    }
+  }
+
   let dataUrl: string;
   try {
     dataUrl = await environment.readDataUrl(file);
@@ -168,6 +178,10 @@ export async function loadAvatarFile(
     throw new AvatarUploadError("load-failed", LOAD_FAILED_MESSAGE);
   }
 
+  return centerAvatar(dataUrl, imageSize, frame);
+}
+
+function centerAvatar(dataUrl: string, imageSize: { width: number; height: number }, frame: AvatarFrameDefinition): AvatarTransform {
   const scale = getCoverScale(imageSize, frame);
   const candidate: AvatarTransform = {
     src: dataUrl,

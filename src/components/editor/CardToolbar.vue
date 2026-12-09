@@ -49,10 +49,13 @@ onMounted(() => {
       syncThumb();
     });
     observer.observe(controlsRef.value);
+  } else {
+    window.addEventListener("resize", syncThumb);
   }
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", syncThumb);
   observer?.disconnect();
   observer = undefined;
 });
@@ -218,7 +221,8 @@ function resetAll() {
   .toolbar-control {
     min-width: 44px;
     min-height: 44px;
-    padding-inline: 8px;
+    padding-left: 8px;
+  padding-right: 8px;
   }
 }
 

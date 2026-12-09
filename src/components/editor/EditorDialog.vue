@@ -109,9 +109,10 @@ function updateOpen(nextOpen: boolean) {
 .editor-dialog-backdrop {
   box-sizing: border-box;
   z-index: 1000;
-  padding: max(1rem, env(safe-area-inset-top))
-    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
+  padding: 1rem;
+  padding: max(1rem, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
+    max(1rem, var(--safe-area-inset-right, env(safe-area-inset-right, 0px))) max(1rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    max(1rem, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
   overflow: auto;
   background-color: rgba(15, 23, 42, 0.3);
   backdrop-filter: blur(8px);
@@ -121,15 +122,17 @@ function updateOpen(nextOpen: boolean) {
   box-sizing: border-box;
   width: calc(100% - 2rem);
   max-width: 23.5rem;
+  max-height: calc(var(--app-height, 100vh) - 2rem);
   max-height: min(
     100%,
-    calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+    calc(var(--app-height, 100dvh) - 2rem - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
   );
   overflow: auto;
-  padding: max(1.25rem, env(safe-area-inset-top))
-    max(1.25rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom))
-    max(1.25rem, env(safe-area-inset-left));
+  padding: 1.25rem;
+  padding: max(1.25rem, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
+    max(1.25rem, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+    max(1.25rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    max(1.25rem, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 20px;
   background-color: rgb(var(--color-surface));
@@ -255,14 +258,12 @@ function updateOpen(nextOpen: boolean) {
 @keyframes editor-dialog-enter {
   from {
     opacity: 0;
-    translate: 0 8px;
-    scale: 0.97;
+    transform: translateY(8px) scale(0.97);
   }
 
   to {
     opacity: 1;
-    translate: 0 0;
-    scale: 1;
+    transform: translateY(0) scale(1);
   }
 }
 </style>

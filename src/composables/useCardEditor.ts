@@ -310,7 +310,7 @@ export function useCardEditor(
       return "";
     }
     if (status.state === "working") {
-      return status.action === "copy" ? "正在复制图片…" : "正在导出图片…";
+      return status.action === "copy" ? (import.meta.env.XHS ? "正在准备笔记图片…" : "正在复制图片…") : "正在导出图片…";
     }
     return status.message;
   });

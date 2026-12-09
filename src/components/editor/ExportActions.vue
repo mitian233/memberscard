@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, useId } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 import KubaiIcon from "@/components/icons/KubaiIcon.vue";
+import { albumGestureKey } from "@/xhs/albumGesture";
+
+const minitool = Boolean(import.meta.env.XHS);
 
 const props = defineProps<{
   busy: boolean;
@@ -22,7 +25,17 @@ const copyHelpId = `${idPrefix}-copy-help`;
 const copying = computed(() => props.busy && !props.isExporting);
 const exporting = computed(() => props.busy && props.isExporting);
 const copyDisabled = computed(() => props.busy || !props.canCopy);
-const exportDisabled = computed(() => props.busy || !props.canExport);
+const album = minitool ? inject(albumGestureKey, null) : null;
+const albumReady = computed(() => Boolean(album?.pending.value));
+const saveButton = useTemplateRef<HTMLButtonElement>("saveButton");
+let detachAlbum: (() => void) | undefined;
+if (album) {
+  onMounted(() => {
+    if (saveButton.value) detachAlbum = album.attach(saveButton.value);
+  });
+  onBeforeUnmount(() => detachAlbum?.());
+}
+const exportDisabled = computed(() => !albumReady.value && (props.busy || !props.canExport));
 const statusTone = computed(() => {
   const msg = props.statusMessage;
   if (!msg) return "idle";
@@ -38,7 +51,7 @@ function requestCopy() {
 }
 
 function requestExport() {
-  if (!exportDisabled.value) emit("export");
+  if (!albumReady.value && !exportDisabled.value) emit("export");
 }
 </script>
 
@@ -57,20 +70,27 @@ function requestExport() {
       >
         <span v-if="copying" class="ui-spinner size-3.5" aria-hidden="true" />
         <KubaiIcon v-else name="copy" :size="14" />
-        {{ copying ? "正在复制…" : "复制图片" }}
+        {{ copying ? (minitool ? "正在发笔记…" : "正在复制…") : (minitool ? "发笔记" : "复制图片") }}
       </button>
       <button
+        ref="saveButton"
         class="ui-button ui-button-accent export-action export-primary"
-        :aria-busy="exporting ? 'true' : undefined"
+        :aria-busy="exporting && !albumReady ? 'true' : undefined"
         type="button"
         data-action="export"
         :disabled="exportDisabled"
         @click="requestExport"
       >
-        <span v-if="exporting" class="ui-spinner size-3.5" aria-hidden="true" />
+        <span v-if="exporting && !albumReady" class="ui-spinner size-3.5" aria-hidden="true" />
         <KubaiIcon v-else name="download" :size="14" />
-        {{ exporting ? "正在导出…" : "保存 PNG · 4×" }}
+        {{ albumReady ? "确认保存到相册" : (exporting ? "正在导出…" : (minitool ? "保存到相册" : "保存 PNG · 4×")) }}
       </button>
+      <button
+        v-if="albumReady"
+        class="ui-button ui-button-secondary export-action"
+        type="button"
+        @click="album?.cancel()"
+      >取消</button>
     </div>
     <div class="export-notices">
       <p
@@ -90,7 +110,7 @@ function requestExport() {
         aria-live="polite"
         aria-atomic="true"
       >
-        {{ props.statusMessage }}
+        {{ albumReady ? "图片已准备好，请点击确认保存。" : props.statusMessage }}
       </p>
     </div>
   </section>
@@ -197,6 +217,8 @@ function requestExport() {
     top: calc(100% + 8px);
     right: 0;
     z-index: 25;
+    width: calc(100vw - 24px);
+    max-width: 22rem;
     max-width: min(calc(100vw - 24px), 22rem);
     pointer-events: none;
   }
@@ -212,7 +234,8 @@ function requestExport() {
   }
   .export-action {
     min-height: 44px;
-    padding-inline: 9px;
+    padding-left: 9px;
+  padding-right: 9px;
     font-size: 12px;
   }
 }
