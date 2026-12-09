@@ -7,6 +7,7 @@ import vueDevTools from "vite-plugin-vue-devtools";
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { "import.meta.env.XHS": "false" },
   plugins: [vue(), vueJsx(), vueDevTools()],
   resolve: {
     alias: {

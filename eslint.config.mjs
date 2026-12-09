@@ -5,7 +5,7 @@ import globals from "globals";
 import typescriptEslint from "typescript-eslint";
 
 export default typescriptEslint.config(
-  { ignores: ["*.d.ts", "**/coverage", "**/dist"] },
+  { ignores: ["*.d.ts", "**/coverage", "**/dist", "**/dist-xhs"] },
   {
     extends: [
       eslint.configs.recommended,

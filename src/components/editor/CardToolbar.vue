@@ -49,10 +49,13 @@ onMounted(() => {
       syncThumb();
     });
     observer.observe(controlsRef.value);
+  } else if (import.meta.env.XHS) {
+    window.addEventListener("resize", syncThumb);
   }
 });
 
 onBeforeUnmount(() => {
+  if (import.meta.env.XHS) window.removeEventListener("resize", syncThumb);
   observer?.disconnect();
   observer = undefined;
 });

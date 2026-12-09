@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>成员卡制作器</title>
+  <style>
+    body { margin: 0; background: #f3f4f6; color: #18181b; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .startup { max-width: 60rem; margin: 0 auto; padding: 1rem; padding-top: calc(1rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+    .startup h1 { font-size: 1.25rem; margin: 0 0 .4rem; }
+    .startup p { margin: 0 0 .75rem; color: #505866; }
+    .startup-preview { padding-top: 66.6667%; border-radius: 1rem; background: #e2e5eb; }
+    @media (prefers-color-scheme: dark) { body { background: #111318; color: #f4f4f5; } .startup p { color: #a1a8b3; } .startup-preview { background: #262a34; } }
+  </style>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div id="app"><main class="startup">
+    <h1>成员卡制作器</h1>
+    <p>选择模板、填写资料并上传头像，制作自己的成员卡。</p>
+    <div class="startup-preview" aria-label="卡片预览区"></div>
+    <noscript>需启用脚本才能编辑成员卡。</noscript>
+  </main></div>
+</body>
+</html>

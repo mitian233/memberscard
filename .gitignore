@@ -31,3 +31,6 @@ coverage
 
 # Isolated Codex implementation worktrees
 .worktrees/
+
+/dist-xhs/
+/memberscard-minitool.zip

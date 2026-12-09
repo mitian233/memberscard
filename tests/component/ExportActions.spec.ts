@@ -8,6 +8,10 @@ const exportSource = readFileSync(
   resolve(process.cwd(), "src/components/editor/ExportActions.vue"),
   "utf8",
 );
+const scopedStyle = readFileSync(
+  resolve(process.cwd(), "src/components/editor/exportActionsLayout.css"),
+  "utf8",
+);
 
 function mountExport(
   overrides: Partial<{
@@ -166,17 +170,14 @@ describe("ExportActions", () => {
     expect(wrapper.emitted("copy")).toBeUndefined();
     expect(wrapper.emitted("export")).toBeUndefined();
 
-    expect(exportSource).toMatch(/\.export-action\s*\{[^}]*min-height:\s*44px/);
-    expect(exportSource).toMatch(
+    expect(scopedStyle).toMatch(/\.export-action\s*\{[^}]*min-height:\s*44px/);
+    expect(scopedStyle).toMatch(
       /\.export-controls\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/,
     );
-    expect(exportSource).toMatch(
+    expect(scopedStyle).toMatch(
       /\.export-action:focus-visible\s*\{[^}]*outline:(?!\s*none\b)\s*[^;}]+/,
     );
-    const scopedStyle = exportSource.match(
-      /<style\s+scoped>([\s\S]*?)<\/style>/i,
-    )?.[1];
-    expect(scopedStyle).toBeTruthy();
+    expect(exportSource).toContain('<style scoped src="./exportActionsLayout.css"></style>');
     expect(scopedStyle).not.toMatch(/position\s*:\s*(?:fixed|sticky)/i);
   });
 });

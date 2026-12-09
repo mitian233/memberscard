@@ -372,7 +372,14 @@ function createSession(): void {
 
 function setupResizeObserver(): void {
   const host = hostRef.value;
-  if (host === null || typeof ResizeObserver === "undefined") return;
+  if (host === null) return;
+  if (typeof ResizeObserver === "undefined") {
+    if (import.meta.env.XHS) {
+      window.addEventListener("resize", scheduleMeasurement);
+      scheduleMeasurement();
+    }
+    return;
+  }
 
   observer = new ResizeObserver(() => {
     scheduleMeasurement();
@@ -404,6 +411,7 @@ onBeforeUnmount(() => {
   isMounted.value = false;
   stopRevisionWatch?.();
   stopRevisionWatch = undefined;
+  if (import.meta.env.XHS) window.removeEventListener("resize", scheduleMeasurement);
   observer?.disconnect();
   observer = undefined;
   clearSwitchTimers();
