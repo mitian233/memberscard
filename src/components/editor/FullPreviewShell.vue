@@ -66,6 +66,8 @@ onMounted(() => {
       syncThumb();
     });
     observer.observe(modeGroupRef.value);
+  } else if (import.meta.env.XHS) {
+    window.addEventListener("resize", syncThumb);
   }
   if (typeof globalThis.document !== "undefined") {
     globalThis.document.addEventListener("keydown", handleDocumentKeydown);
@@ -73,6 +75,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (import.meta.env.XHS) window.removeEventListener("resize", syncThumb);
   observer?.disconnect();
   observer = undefined;
   if (typeof globalThis.document !== "undefined") {

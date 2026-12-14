@@ -14,6 +14,9 @@ import type {
 export type InspectorGroup = "basic" | "avatar";
 type AvatarNumberField = "left" | "top" | "scale";
 
+const minitool = Boolean(import.meta.env.XHS);
+const focusedSlider = ref<AvatarNumberField | null>(null);
+
 const props = defineProps<{
   document: CardDocument;
   template: CardTemplateDefinition;
@@ -317,7 +320,7 @@ function stopRangeDrag() {
             :key="field"
             class="inspector-field"
           >
-            <div class="field-pill">
+            <div class="field-pill" :class="{ 'is-invalid': minitool && fieldError(field) }">
               <Label class="field-label" :for="fieldControlId(field)">
                 {{ fieldLabels[field] }}
               </Label>
@@ -431,6 +434,7 @@ function stopRangeDrag() {
               props.document.avatar[field],
               props.disabled,
               draggingSlider === field,
+              minitool && focusedSlider === field,
             ]"
             class="inspector-field avatar-slider-field"
           >
@@ -440,6 +444,7 @@ function stopRangeDrag() {
             <div class="avatar-control-pair">
               <div
                 class="slider-well"
+                :class="{ 'is-focused': minitool && focusedSlider === field }"
                 :data-dragging="draggingSlider === field ? 'true' : 'false'"
                 :data-disabled="props.disabled ? 'true' : 'false'"
               >
@@ -465,7 +470,8 @@ function stopRangeDrag() {
                   @pointermove="handleRangePointerMove(field)"
                   @pointerup="stopRangeDrag"
                   @pointercancel="stopRangeDrag"
-                  @blur="stopRangeDrag"
+                  @focus="() => { if (minitool) focusedSlider = field }"
+                  @blur="() => { if (minitool) focusedSlider = null; stopRangeDrag() }"
                   @input="handleAvatarNumberInput(field, $event)"
                 />
               </div>

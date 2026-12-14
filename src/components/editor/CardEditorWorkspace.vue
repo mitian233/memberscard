@@ -42,6 +42,8 @@ interface Props {
   canvasController?: CardCanvasController;
 }
 
+const minitool = Boolean(import.meta.env.XHS);
+
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -90,10 +92,13 @@ onMounted(() => {
       syncMobileChromeHeight();
     });
     toolbarObserver.observe(toolbarWrapperRef.value);
+  } else if (import.meta.env.XHS) {
+    window.addEventListener("resize", syncMobileChromeHeight);
   }
 });
 
 onBeforeUnmount(() => {
+  if (import.meta.env.XHS) window.removeEventListener("resize", syncMobileChromeHeight);
   toolbarObserver?.disconnect();
   toolbarObserver = undefined;
 });
@@ -279,7 +284,7 @@ function forwardFieldUpdate(field: CardField, value: string) {
           </span>
           <span>
             <span class="upload-title">更换会员头像</span>
-            <span class="upload-hint">PNG, JPG, WebP · 点击或拖拽图片</span>
+            <span class="upload-hint">{{ minitool ? "点击选择头像图片" : "PNG, JPG, WebP · 点击或拖拽图片" }}</span>
           </span>
         </button>
         <CardInspector

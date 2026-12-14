@@ -13,7 +13,9 @@
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:xhs": "vite build --config vite.xhs.config.ts && node scripts/package-xhs.mjs",
+    "verify:builds": "pnpm build && node scripts/audit-web-isolation.mjs && pnpm build:xhs"
   },
   "dependencies": {
     "fabric": "^7.4.0",
@@ -29,6 +31,7 @@
     "@vitejs/plugin-vue-jsx": "^5.1.6",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
+    "acorn": "^8.19.0",
     "autoprefixer": "^10.7.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",

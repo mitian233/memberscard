@@ -1,0 +1,98 @@
+/* Loaded only by the mini-tool entry. Keep normal Web scoped styles intact. */
+html.xhs-minitool .card-editor-workspace {
+  --rail-width: 312px;
+  min-height: 100vh;
+  min-height: var(--app-height, 100vh);
+}
+@supports (width: clamp(312px, 24vw, 336px)) {
+  html.xhs-minitool .card-editor-workspace { --rail-width: clamp(312px, 24vw, 336px); }
+}
+@media (min-width: 87.5rem) {
+  html.xhs-minitool .card-editor-workspace { --rail-width: 336px; }
+}
+html.xhs-minitool .editor-footer { padding-left: 2px; padding-right: 2px; }
+
+html.xhs-minitool .editor-dialog-backdrop {
+  padding: 1rem;
+  padding: max(1rem, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
+    max(1rem, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+    max(1rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    max(1rem, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+}
+html.xhs-minitool .editor-dialog-panel {
+  max-height: calc(var(--app-height, 100vh) - 2rem);
+  max-height: min(100%, calc(var(--app-height, 100dvh) - 2rem
+    - var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
+    - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))));
+  padding: 1.25rem;
+  padding: max(1.25rem, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
+    max(1.25rem, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+    max(1.25rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    max(1.25rem, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.xhs-minitool .editor-dialog-panel { animation-name: xhs-editor-dialog-enter; }
+}
+@keyframes xhs-editor-dialog-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@supports not (aspect-ratio: 3 / 2) {
+  html.xhs-minitool .preview-host::before {
+    content: "";
+    display: block;
+    padding-top: 66.6667%;
+  }
+  html.xhs-minitool .preview-host .canvas-container {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+  }
+}
+
+html.xhs-minitool .full-preview-shell {
+  width: 100%;
+  max-width: 720px;
+  width: min(100%, 720px, max(320px, calc((var(--app-height, 100svh) - 175px) * 1.5)));
+}
+html.xhs-minitool .full-preview-shell.is-expanded {
+  width: 100%;
+  max-width: none;
+  width: min(100%, max(320px, calc((var(--app-height, 100svh) - 160px) * 1.5)));
+}
+html.xhs-minitool .island-dock {
+  left: 0;
+  right: 0;
+  width: -webkit-max-content;
+  width: max-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (max-width: 64rem), (pointer: coarse) {
+  html.xhs-minitool .toolbar-control { padding-left: 8px; padding-right: 8px; }
+}
+@media (max-width: 64rem) {
+  html.xhs-minitool .card-editor-workspace {
+    padding: 0 12px 12px;
+    padding: 0 max(12px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+      calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+      max(12px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+  }
+  html.xhs-minitool .editor-toolbar-wrapper {
+    padding: 6px 0 4px;
+    padding: max(6px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 0 4px;
+  }
+  html.xhs-minitool .editor-preview-region {
+    min-height: 320px;
+    min-height: clamp(240px, calc(min(100vw - 50px, 720px) * 0.6667 + 112px), 592px);
+  }
+  html.xhs-minitool .card-editor-workspace.is-preview-expanded .editor-preview-region {
+    min-height: calc(var(--app-height, 100vh) - var(--mobile-chrome-height, 72px)
+      - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+  html.xhs-minitool .full-preview-shell { width: 100%; width: min(100%, 720px); }
+  html.xhs-minitool .full-preview-shell.is-expanded {
+    width: min(100%, max(280px, calc((var(--app-height, 100svh) - 190px) * 1.5)));
+  }
+}
