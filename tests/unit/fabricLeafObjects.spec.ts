@@ -1,3 +1,4 @@
+import { legacyCardTemplate } from "@/templates/legacyCardTemplate";
 import { Circle, FabricImage, FabricText, IText, Rect } from "fabric";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -313,5 +314,16 @@ describe("typed Fabric leaf objects", () => {
       flipY: false,
       data: { role: "avatar" },
     });
+  });
+  it("scales both legacy path bounds from their original SVG positions", () => {
+    const paths = legacyCardTemplate.staticObjects.filter((item) => item.type === "path");
+    const [star, title] = paths.map((item) => createStaticFabricObject(item));
+    expect(star.left).toBeCloseTo(445 * 960 / 840);
+    expect(star.top).toBeCloseTo(160.3 * 640 / 560);
+    expect(title.left).toBeCloseTo(302.2 * 960 / 840);
+    expect(title.top).toBeCloseTo(117.5 * 640 / 560);
+    expect(title.scaleX).toBe(960 / 840);
+    expect(title.scaleY).toBe(640 / 560);
+    expect(createStaticFabricObject({ ...paths[0], left: 0, top: 5 })).toMatchObject({ left: 0, top: 5 });
   });
 });

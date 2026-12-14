@@ -9,12 +9,26 @@ export interface AvatarTransform {
   scale: number;
 }
 
+export type CardThemeColorRole = 'primary' | 'tint' | 'onPrimary';
+
+export interface CardThemePreset {
+  id: string;
+  label: string;
+  color: string;
+}
+
+export interface CardThemeDefinition {
+  defaultPrimaryColor: string;
+  presets: readonly CardThemePreset[];
+}
+
 export interface CardDocument {
   templateId: TemplateId;
   name: string;
   nameEn: string;
   bandName: string;
   birthday?: string;
+  primaryColor?: string;
   avatar: AvatarTransform;
 }
 
@@ -23,6 +37,7 @@ export interface CardDocumentDefaults {
   nameEn: string;
   bandName: string;
   birthday?: string;
+  primaryColor?: string;
   avatar: AvatarTransform;
 }
 
@@ -66,6 +81,7 @@ interface CardStaticObjectBase {
 
 export interface CardStaticRectDefinition extends CardStaticObjectBase {
   type: 'rect';
+  colorRole?: CardThemeColorRole;
   left: number;
   top: number;
   width: number;
@@ -76,6 +92,7 @@ export interface CardStaticRectDefinition extends CardStaticObjectBase {
 
 export interface CardStaticCircleDefinition extends CardStaticObjectBase {
   type: 'circle';
+  colorRole?: CardThemeColorRole;
   left: number;
   top: number;
   radius: number;
@@ -84,6 +101,7 @@ export interface CardStaticCircleDefinition extends CardStaticObjectBase {
 
 export interface CardStaticTextDefinition extends CardStaticObjectBase {
   type: 'text';
+  colorRole?: CardThemeColorRole;
   left: number;
   top: number;
   text: string;
@@ -92,6 +110,17 @@ export interface CardStaticTextDefinition extends CardStaticObjectBase {
   fontWeight: 'normal' | 'bold';
   fill: string;
   letterSpacing?: number;
+}
+
+export interface CardStaticPathDefinition extends CardStaticObjectBase {
+  type: 'path';
+  path: string;
+  fill: string;
+  left?: number;
+  top?: number;
+  scaleX?: number;
+  scaleY?: number;
+  colorRole?: CardThemeColorRole;
 }
 
 export interface CardStaticImageDefinition extends CardStaticObjectBase {
@@ -105,6 +134,7 @@ export interface CardStaticImageDefinition extends CardStaticObjectBase {
 }
 
 export type CardStaticObjectDefinition =
+  | CardStaticPathDefinition
   | CardStaticRectDefinition
   | CardStaticCircleDefinition
   | CardStaticTextDefinition
@@ -115,6 +145,7 @@ export interface CardTemplateDefinition {
   canvas: CardCanvasDefinition;
   assets: CardAssetsDefinition;
   defaults: CardDocumentDefaults;
+  theme?: CardThemeDefinition;
   avatarFrame: AvatarFrameDefinition;
   fields: Partial<Record<CardField, CardFieldDefinition>>;
   staticObjects: CardStaticObjectDefinition[];
@@ -133,7 +164,7 @@ export interface AvatarCardPatch {
   value: AvatarTransform;
 }
 
-export type CardPatch = FieldCardPatch | AvatarCardPatch;
+export type CardPatch = FieldCardPatch | AvatarCardPatch | { type: 'themeColor'; value: string };
 
 export type EditorSelection =
   | { type: 'none' }

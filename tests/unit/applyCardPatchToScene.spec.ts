@@ -1,3 +1,7 @@
+import { legacyCardTemplate } from "@/templates/legacyCardTemplate";
+import { createCardDocument } from "@/editor/cardDocument";
+import { currentCardTemplate } from "@/templates/currentCardTemplate";
+import { createStaticFabricObject } from "@/fabric/objectFactories";
 import { FabricImage, IText } from "fabric";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -126,8 +130,8 @@ function createAvatar(width = 200, height = 100): FabricImage {
 function createScene(
   field: IText | undefined,
   avatar = createAvatar(),
-): Pick<FabricCardScene, "avatar" | "fields"> {
-  return { avatar, fields: field === undefined ? {} : { name: field } };
+): Pick<FabricCardScene, "avatar" | "fields" | "themedObjects"> {
+  return { avatar, themedObjects: [], fields: field === undefined ? {} : { name: field } };
 }
 
 const measureBySize: TextMeasurer = vi.fn((text, options) => {
@@ -493,5 +497,24 @@ describe("applyCardPatchToScene", () => {
     expect(currentDocument).toEqual(originalDocument);
     expect(definition).toEqual(originalDefinition);
     expect(scene.fields).toBe(fieldsBefore);
+  });
+  it("updates all themed fills synchronously in one render and rejects unthemed templates", () => {
+    const canvas = createCanvas();
+    const scene = createScene(undefined);
+    scene.themedObjects = legacyCardTemplate.staticObjects.flatMap((item) =>
+      "colorRole" in item && item.colorRole
+        ? [{ role: item.colorRole, object: createStaticFabricObject(item) }] : [],
+    );
+    const patch = { type: "themeColor", value: "#ffdd00" } as const;
+    const apply = (template: CardTemplateDefinition) => applyCardPatchToScene(canvas, scene, patch, {
+      template, currentDocument: createCardDocument(template), measureText: measureBySize,
+    });
+    expect(apply(legacyCardTemplate)).toEqual({kind: "applied", field: null, error: null});
+    expect(scene.themedObjects.map(({object}) => object.fill)).toEqual([
+      "#fff5b8", "#ffdd00", "#1f2937", "#fff5b8",
+    ]);
+    expect(() => apply(currentCardTemplate)).toThrow(RangeError);
+    expect(canvas.renderCount).toBe(1);
+    expect(canvas.clear).not.toHaveBeenCalled();
   });
 });

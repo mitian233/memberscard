@@ -37,7 +37,7 @@ export interface CardCanvasController {
   ): Promise<FabricCardScene>;
   applyPatch(
     canvas: InteractiveCanvasAdapter,
-    scene: Pick<FabricCardScene, "avatar" | "fields">,
+    scene: Pick<FabricCardScene, "avatar" | "fields" | "themedObjects">,
     patch: CardPatch,
     options: ApplyCardPatchToSceneOptions,
   ): ApplyCardPatchToSceneResult;

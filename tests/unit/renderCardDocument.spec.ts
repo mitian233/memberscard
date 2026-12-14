@@ -183,6 +183,9 @@ describe("renderCardDocument", () => {
 
     expect(roles(scene)).toEqual([
       "card",
+      "theme-star",
+      "theme-banner",
+      "theme-banner-title",
       "background",
       "avatar-background",
       "avatar",
@@ -481,7 +484,7 @@ describe("renderCardDocument", () => {
           maxWidth: 10,
         },
       },
-      staticObjects: [legacyCardTemplate.staticObjects[1]],
+      staticObjects: legacyCardTemplate.staticObjects.filter(({ id }) => id === "background"),
     };
 
     await expect(
@@ -525,5 +528,18 @@ describe("renderCardDocument", () => {
     expect(assets.waitForFonts).not.toHaveBeenCalled();
     expect(canvas.adapter.clear).not.toHaveBeenCalled();
     expect(canvas.adapter.add).not.toHaveBeenCalled();
+  });
+  it("colors the four legacy objects on first render without changing defaults", async () => {
+    const scene = await renderCardDocument(
+      createCanvas().adapter,
+      { ...createCardDocument(legacyCardTemplate), primaryColor: "#ffdd00" },
+      legacyCardTemplate,
+      createOptions(createAssets()),
+    );
+    expect(scene.themedObjects.map(({role, object}) => [role, object.fill])).toEqual([
+      ["tint", "#fff5b8"], ["primary", "#ffdd00"], ["onPrimary", "#1f2937"], ["tint", "#fff5b8"],
+    ]);
+    expect(scene.fields.bandName?.text).toBe("Morfonica");
+    expect(legacyCardTemplate.defaults.primaryColor).toBe("#77bbdd");
   });
 });

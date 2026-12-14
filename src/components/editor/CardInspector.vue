@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef } from "vue";
 import { Label, TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
+import { normalizeHexColor } from "@/editor/cardTheme";
 import KubaiIcon from "@/components/icons/KubaiIcon.vue";
 import type {
   AvatarTransform,
@@ -19,16 +20,31 @@ const props = defineProps<{
   activeGroup: InspectorGroup;
   fieldErrors: Readonly<Partial<Record<CardField, FieldValidationError>>>;
   disabled?: boolean;
+  loading?: boolean;
 }>();
 
 const emit = defineEmits<{
   "update:activeGroup": [group: InspectorGroup];
+  "update-primary-color": [color: string];
+  "reset-primary-color": [];
   "update-field": [field: CardField, value: string];
   "update-avatar": [value: AvatarTransform];
   "reset-field": [field: CardField];
   "reset-avatar": [];
   "avatar-file": [file: File];
 }>();
+
+const themeDisabled = computed(() => props.disabled || props.loading);
+// Preserve the typed shorthand while the user continues to six digits.
+const hexDraft = ref<string | null>(null);
+
+function handleColorInput(event: Event) {
+  if (themeDisabled.value) return;
+  const input = event.target as HTMLInputElement;
+  hexDraft.value = input.type === "text" ? input.value : null;
+  const color = normalizeHexColor(input.value);
+  if (color) emit("update-primary-color", color);
+}
 
 const idPrefix = `card-inspector-${useId()}`;
 const basicTabRef = useTemplateRef<HTMLButtonElement>("basicTab");
@@ -340,6 +356,58 @@ function stopRangeDrag() {
               {{ fieldError(field)?.message }}
             </p>
           </div>
+          <section
+            v-if="props.template.theme && props.document.primaryColor !== undefined"
+            class="theme-controls"
+          >
+            <h3 class="section-heading">主题色调</h3>
+            <div class="theme-presets" role="group" aria-label="主题色预设">
+              <button
+                v-for="preset in props.template.theme.presets"
+                :key="preset.id"
+                type="button"
+                class="theme-preset inspector-control"
+                :aria-label="preset.label"
+                :title="preset.label"
+                :aria-pressed="props.document.primaryColor === preset.color"
+                :disabled="themeDisabled"
+                @click="emit('update-primary-color', preset.color)"
+              >
+                <span :style="{ backgroundColor: preset.color }" />
+              </button>
+            </div>
+            <div class="field-pill theme-pill">
+              <input
+                type="color"
+                class="theme-picker inspector-control"
+                aria-label="自定义主题色"
+                :value="props.document.primaryColor"
+                :disabled="themeDisabled"
+                @input="handleColorInput"
+              />
+              <input
+                type="text"
+                class="ui-field inspector-control inspector-input"
+                aria-label="主题色 HEX"
+                autocomplete="off"
+                spellcheck="false"
+                :value="hexDraft ?? props.document.primaryColor"
+                :disabled="themeDisabled"
+                @input="handleColorInput"
+                @blur="hexDraft = null"
+              />
+              <button
+                type="button"
+                class="ui-button ui-button-capsule-ghost inspector-control reset-button"
+                data-reset-primary-color
+                aria-label="重置主题色"
+                :disabled="themeDisabled"
+                @click="emit('reset-primary-color')"
+              >
+                重置
+              </button>
+            </div>
+          </section>
         </div>
 
         <div v-else class="avatar-controls">
@@ -758,7 +826,80 @@ function stopRangeDrag() {
   outline: none;
 }
 
+.theme-controls {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+.theme-presets {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.theme-preset {
+  display: grid;
+  place-items: center;
+  flex: 1 0 26px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.theme-preset span {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgb(var(--color-ink) / 0.24);
+  border-radius: 50%;
+}
+
+.theme-preset[aria-pressed="true"] span {
+  outline: 2px solid rgb(var(--color-ink));
+  outline-offset: 2px;
+}
+
+.theme-pill {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-left: 6px;
+}
+
+.theme-picker {
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.theme-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.theme-picker::-webkit-color-swatch {
+  border-radius: 6px;
+  border: 1px solid rgb(var(--color-ink) / 0.24);
+}
+
+.theme-picker::-moz-color-swatch {
+  border-radius: 6px;
+  border: 1px solid rgb(var(--color-ink) / 0.24);
+}
+
+.theme-picker:enabled,
+.theme-preset:enabled {
+  cursor: pointer;
+}
+
+.theme-picker:disabled,
+.theme-preset:disabled {
+  opacity: 0.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .theme-pill,
+  .theme-pill .reset-button,
   .slider-well-fill {
     transition: none;
   }
@@ -772,6 +913,13 @@ function stopRangeDrag() {
 }
 
 @media (max-width: 64rem), (pointer: coarse) {
+  .theme-preset {
+    flex: 0 0 44px;
+  }
+  .theme-controls .inspector-control {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .inspector-control {
     min-height: 44px;
   }

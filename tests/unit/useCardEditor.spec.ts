@@ -1,3 +1,4 @@
+import { legacyCardTemplate } from "@/templates/legacyCardTemplate";
 import { describe, expect, it } from "vitest";
 import { isReadonly } from "vue";
 import { useCardEditor } from "@/composables/useCardEditor";
@@ -695,5 +696,38 @@ describe("useCardEditor", () => {
       "canvas",
     );
     expect(editor.status.value).toEqual({ state: "idle" });
+  });
+  it("tracks color-only changes, reset and template confirmation", () => {
+    const editor = useCardEditor({
+      templates: { ...templates, legacy: legacyCardTemplate },
+      initialTemplateId: "legacy",
+    });
+    editor.updatePrimaryColor("invalid");
+    editor.updatePrimaryColor("7BD");
+    expect(editor.canvasSyncRequest.value.revision).toBe(1);
+    editor.updatePrimaryColor(" ABC ");
+    expect(editor.document.value.primaryColor).toBe("#aabbcc");
+    expect(editor.canvasSyncRequest.value).toMatchObject({
+      kind: "patch", patch: { type: "themeColor", value: "#aabbcc" },
+    });
+    expect(editor.isDirty.value).toBe(true);
+    expect(editor.requestTemplateChange("current")).toBe("confirmation-required");
+    editor.cancelTemplateChange();
+    expect(editor.document.value.primaryColor).toBe("#aabbcc");
+    editor.resetPrimaryColor();
+    expect(editor.canvasSyncRequest.value.patch).toEqual({ type: "themeColor", value: "#77bbdd" });
+    expect(editor.isDirty.value).toBe(false);
+    editor.updatePrimaryColor("#000");
+    editor.resetAll();
+    expect(editor.canvasSyncRequest.value.kind).toBe("replace");
+    expect(editor.document.value.primaryColor).toBe("#77bbdd");
+    editor.updatePrimaryColor("#fff");
+    editor.requestTemplateChange("current");
+    expect(editor.confirmTemplateChange()).toBe("current");
+    editor.updatePrimaryColor("#123");
+    editor.resetPrimaryColor();
+    expect(editor.document.value).not.toHaveProperty("primaryColor");
+    expect(editor.requestTemplateChange("legacy")).toBe("changed");
+    expect(editor.document.value.primaryColor).toBe("#77bbdd");
   });
 });

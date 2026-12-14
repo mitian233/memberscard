@@ -59,6 +59,8 @@ const emit = defineEmits<{
   "selection-change": [selection: EditorSelection];
   "edit-cancel": [field: CardField, restoredValue: string];
   "validation-error": [field: CardField, error: FieldValidationError | null];
+  "update-primary-color": [color: string];
+  "reset-primary-color": [];
   "update-field": [field: CardField, value: string];
   "update-avatar": [value: AvatarTransform];
   "reset-field": [field: CardField];
@@ -286,7 +288,10 @@ function forwardFieldUpdate(field: CardField, value: string) {
           :active-group="props.activeGroup"
           :field-errors="props.fieldErrors"
           :disabled="props.busy"
+          :loading="props.resourceStatus.state === 'loading'"
           @update:active-group="emit('update:activeGroup', $event)"
+          @update-primary-color="emit('update-primary-color', $event)"
+          @reset-primary-color="emit('reset-primary-color')"
           @update-field="forwardFieldUpdate"
           @update-avatar="emit('update-avatar', $event)"
           @reset-field="emit('reset-field', $event)"

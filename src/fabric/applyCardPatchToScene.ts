@@ -1,3 +1,4 @@
+import { deriveLegacyThemePalette } from "@/editor/cardTheme";
 import type { FabricImage, IText } from "fabric";
 
 import { clampAvatarTransform } from "@/editor/avatarGeometry";
@@ -213,13 +214,22 @@ function applyAvatarPatch(
 
 export function applyCardPatchToScene(
   canvas: CanvasAdapter,
-  scene: Pick<FabricCardScene, "avatar" | "fields">,
+  scene: Pick<FabricCardScene, "avatar" | "fields" | "themedObjects">,
   patch: CardPatch,
   options: ApplyCardPatchToSceneOptions,
 ): ApplyCardPatchToSceneResult {
   assertTemplateMatch(options.currentDocument, options.template);
 
   switch (patch.type) {
+    case "themeColor": {
+      if (!options.template.theme) throw new RangeError("Template does not support theme colors");
+      const palette = deriveLegacyThemePalette(patch.value);
+      for (const { role, object } of scene.themedObjects) {
+        object.set({ fill: palette[role] });
+      }
+      canvas.requestRenderAll();
+      return { kind: "applied", field: null, error: null };
+    }
     case "field":
       return applyFieldPatch(canvas, scene, patch, options);
     case "avatar":

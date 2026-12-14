@@ -433,4 +433,42 @@ describe("CardInspector", () => {
     expect(document.activeElement).toBe(panel.element);
     expect(wrapper.emitted("update:activeGroup")).toBeUndefined();
   });
+  it("shows nine presets only in the legacy basic panel and emits normalized colors", async () => {
+    expect(mountInspector().find(".theme-controls").exists()).toBe(false);
+    const wrapper = mountInspector(legacyCardTemplate);
+    const presets = wrapper.get('[aria-label="主题色预设"]').findAll("button");
+    expect(presets).toHaveLength(9);
+    expect(presets[0].attributes("aria-pressed")).toBe("true");
+    await wrapper.get('[aria-label="Roselia"]').trigger("click");
+    await wrapper.get('input[type="color"]').setValue("#123456");
+    const hex = wrapper.get<HTMLInputElement>('[aria-label="主题色 HEX"]');
+    await hex.setValue("AbC");
+    await wrapper.setProps({document: {...createCardDocument(legacyCardTemplate), primaryColor: "#aabbcc"}});
+    expect(hex.element.value).toBe("AbC");
+    await hex.setValue("AbCdEf");
+    await wrapper.setProps({document: {...createCardDocument(legacyCardTemplate), primaryColor: "#abcdef"}});
+    await hex.setValue("invalid");
+    await hex.trigger("blur");
+    expect(hex.element.value).toBe("#abcdef");
+    expect(wrapper.emitted("update-primary-color")).toEqual([
+      ["#3344aa"], ["#123456"], ["#aabbcc"], ["#abcdef"],
+    ]);
+    expect(wrapper.emitted("update-field")).toBeUndefined();
+    await wrapper.get("[data-reset-primary-color]").trigger("click");
+    expect(wrapper.emitted("reset-primary-color")).toEqual([[]]);
+    await wrapper.setProps({activeGroup: "avatar"});
+    expect(wrapper.find(".theme-controls").exists()).toBe(false);
+  });
+
+  it.each(["disabled", "loading"])("disables all theme controls when %s", async (prop) => {
+    const wrapper = mountInspector(legacyCardTemplate);
+    await wrapper.setProps({ [prop]: true });
+    const controls = wrapper.get(".theme-controls").findAll("input,button");
+    expect(controls).toHaveLength(12);
+    for (const control of controls) expect(control.attributes("disabled")).toBeDefined();
+    await wrapper.get('[aria-label="Roselia"]').trigger("click");
+    await wrapper.get("[data-reset-primary-color]").trigger("click");
+    expect(wrapper.emitted("update-primary-color")).toBeUndefined();
+    expect(wrapper.emitted("reset-primary-color")).toBeUndefined();
+  });
 });

@@ -27,4 +27,8 @@ describe("card SVG intrinsic dimensions", () => {
       expect(readSvgSize(source)).toEqual({ width, height, viewBox });
     },
   );
+  it("keeps only the neutral lettering in the legacy overlay", () => {
+    expect(legacyBackground.match(/<path\b/g)).toHaveLength(1);
+    expect(legacyBackground).toContain("#e6e4e5");
+  });
 });

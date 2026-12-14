@@ -56,6 +56,7 @@ function createSceneFake(
     objects: [],
     resourceStatus: { state: "ready" },
     fieldErrors: [],
+    themedObjects: [],
     disposeObjectListeners: vi.fn(),
     ...overrides,
   };

@@ -78,6 +78,7 @@ function createFixture(): Fixture {
     objects: [],
     resourceStatus: { state: "ready" },
     fieldErrors: [],
+    themedObjects: [],
     disposeObjectListeners: vi.fn(),
   };
   const measureText: TextMeasurer = vi.fn(

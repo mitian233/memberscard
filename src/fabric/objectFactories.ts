@@ -1,4 +1,4 @@
-import { Circle, FabricImage, FabricText, IText, Rect } from "fabric";
+import { Circle, FabricImage, FabricText, IText, Path, Rect } from "fabric";
 import type { FabricObject } from "fabric";
 
 import type {
@@ -156,6 +156,7 @@ function createStaticRect(
     ...createStaticObjectOptions(definition.id),
     left: definition.left,
     top: definition.top,
+    ...(definition.id === "theme-banner" ? { strokeWidth: 0 } : {}),
     width: definition.width,
     height: definition.height,
     fill: definition.fill,
@@ -236,6 +237,24 @@ export function createStaticFabricObject(
   loadedImage?: FabricImage,
 ): FabricObject {
   switch (definition.type) {
+    case "path": {
+      const { scaleX = 1, scaleY = 1 } = definition;
+      const path = new Path(definition.path, {
+        ...createStaticObjectOptions(definition.id),
+        fill: definition.fill,
+        originX: "left",
+        originY: "top",
+        strokeWidth: 0,
+      });
+      // Scale the original SVG bounds as well as the shape itself.
+      path.set({
+        left: definition.left ?? path.left * scaleX,
+        top: definition.top ?? path.top * scaleY,
+        scaleX,
+        scaleY,
+      });
+      return path;
+    }
     case "rect":
       return createStaticRect(definition);
     case "circle":

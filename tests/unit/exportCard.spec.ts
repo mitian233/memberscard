@@ -1,6 +1,8 @@
+import { legacyCardTemplate } from "@/templates/legacyCardTemplate";
+import { createCardDocument } from "@/editor/cardDocument";
 import { describe, expect, it, vi } from "vitest";
 
-import type { FabricImage, FabricObject, StaticCanvas } from "fabric";
+import { FabricImage, type FabricObject, type StaticCanvas } from "fabric";
 import type {
   AssetLoader,
   ExportCanvasAdapter,
@@ -660,5 +662,29 @@ describe("export card", () => {
       vi.doUnmock("@/fabric/browserResources");
       vi.resetModules();
     }
+  });
+  it("renders a custom legacy color into the 4x PNG scene", async () => {
+    const adapter = createAdapter();
+    const assets = createAssets();
+    assets.loadImage = async () => {
+      const image = document.createElement("img");
+      image.width = 840;
+      image.height = 560;
+      return new FabricImage(image);
+    };
+    const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => ({ measureText: (text: string) => ({ width: text.length * 10 }) }) as unknown as CanvasRenderingContext2D,
+    );
+    const card = { ...createCardDocument(legacyCardTemplate), primaryColor: "#881144" };
+    try {
+      await exportCardPng(card, legacyCardTemplate, createOptions({ create: () => adapter }, renderCardDocument, assets));
+    } finally {
+      context.mockRestore();
+    }
+    const objects = vi.mocked(adapter.add).mock.calls[0];
+    expect(objects).toContainEqual(expect.objectContaining({
+      data: { role: "static", id: "theme-banner" }, fill: "#881144",
+    }));
+    expect(adapter.toBlob).toHaveBeenCalledWith({ format: "png", multiplier: 4 });
   });
 });

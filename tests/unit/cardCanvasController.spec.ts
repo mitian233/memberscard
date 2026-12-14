@@ -44,6 +44,7 @@ function createSceneFake(): FabricCardScene {
     objects: [],
     resourceStatus: { state: "ready" },
     fieldErrors: [],
+    themedObjects: [],
     disposeObjectListeners: vi.fn(),
   };
 }

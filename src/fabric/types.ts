@@ -8,6 +8,7 @@ import type {
 
 import type {
   CardField,
+  CardThemeColorRole,
   FieldValidationError,
   ResourceStatus,
 } from "@/types/card";
@@ -53,7 +54,13 @@ export type TextMeasurer = (
   options: TextMeasureOptions,
 ) => number;
 
+export interface ThemedObject {
+  role: CardThemeColorRole;
+  object: FabricObject;
+}
+
 export interface FabricCardScene {
+  themedObjects: readonly ThemedObject[];
   avatar: FabricImage;
   fields: Partial<Record<CardField, IText>>;
   objects: FabricObject[];

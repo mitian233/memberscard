@@ -1,3 +1,4 @@
+import { LEGACY_PRIMARY_COLOR } from '@/editor/cardTheme'
 import background from '@/assets/oldVerBg.svg'
 import logo from '@/assets/ring_logo.svg'
 import type { CardTemplateDefinition } from '@/types/card'
@@ -13,7 +14,22 @@ export const legacyCardTemplate = {
     background,
     logo,
   },
+  theme: {
+    defaultPrimaryColor: LEGACY_PRIMARY_COLOR,
+    presets: [
+      { id: 'morfonica', label: 'Morfonica', color: LEGACY_PRIMARY_COLOR },
+      { id: 'poppin-party', label: "Poppin'Party", color: '#ff3377' },
+      { id: 'afterglow', label: 'Afterglow', color: '#ee3344' },
+      { id: 'pastel-palettes', label: 'Pastel＊Palettes', color: '#33ddaa' },
+      { id: 'roselia', label: 'Roselia', color: '#3344aa' },
+      { id: 'hello-happy-world', label: 'Hello, Happy World!', color: '#ffdd00' },
+      { id: 'raise-a-suilen', label: 'RAISE A SUILEN', color: '#22cccc' },
+      { id: 'mygo', label: 'MyGO!!!!!', color: '#3388bb' },
+      { id: 'ave-mujica', label: 'Ave Mujica', color: '#881144' },
+    ],
+  },
   defaults: {
+    primaryColor: LEGACY_PRIMARY_COLOR,
     name: '二葉 つくし',
     nameEn: 'Tsukushi Futaba',
     bandName: 'Morfonica',
@@ -77,6 +93,37 @@ export const legacyCardTemplate = {
     },
     {
       role: 'static',
+      id: 'theme-star',
+      type: 'path',
+      path: 'm689.8 284.8-28.9-124.5-90.8 82.8-124.6-10.3 44.7 118.5L445 469.9l122.2-9.2 92.9 84.1 28.2-124L793.9 353z',
+      scaleX: 960 / 840,
+      scaleY: 640 / 560,
+      fill: '#d8e8f2',
+      colorRole: 'tint',
+    },
+    {
+      role: 'static',
+      id: 'theme-banner',
+      type: 'rect',
+      left: 0,
+      top: (104.7 * 640) / 560,
+      width: 960,
+      height: (58 * 640) / 560,
+      fill: LEGACY_PRIMARY_COLOR,
+      colorRole: 'primary',
+    },
+    {
+      role: 'static',
+      id: 'theme-banner-title',
+      type: 'path',
+      path: 'm312.7 136 5.4-18h5v33.1h-4.8V128l.3 1.5-4.6 15.8h-2.7l-4.6-15.3.4-1.9v23.1h-4.9v-33.1h5.2l5.2 18Zm14.2 15.1V118h5.4v33.1zm2.4-27.6V118h11.6v5.5zm0 13.9v-5.5h10.6v5.5zm0 13.7v-5.5h11.6v5.5zm24.9-15.1 5.4-18h5v33.1h-4.8V128l.3 1.5-4.6 15.8h-2.7l-4.6-15.3.4-1.9v23.1h-4.9v-33.1h5.2l5.2 18Zm14.2 15.1V118h5.4v33.1zm3.1 0v-5.3h4.7c.7 0 1.2-.2 1.6-.6s.6-.9.6-1.6v-4.4c0-.8-.2-1.5-.6-1.9s-.9-.7-1.6-.7h-4.6v-5.2h4.5q.9 0 1.5-.6c.4-.4.5-1 .5-1.8v-3.5c0-.7-.2-1.2-.5-1.6-.4-.4-.8-.6-1.5-.6h-4.5V118h5.1c2.1 0 3.8.6 5 1.8s1.8 2.9 1.8 5v3.5c0 1.5-.4 2.7-1.2 3.7s-1.9 1.6-3.4 1.8c1.6.2 2.8.8 3.7 1.8s1.3 2.3 1.3 3.9v4.5c0 2.2-.6 3.9-1.7 5.1s-2.8 1.8-4.9 1.8h-5.6Zm15.6 0V118h5.4v33.1zm2.4-27.6V118h11.6v5.5zm0 13.9v-5.5h10.6v5.5zm0 13.7v-5.5h11.6v5.5zm14.4 0V118h5.3v33.1zm2.4-14v-5.4h5.7c.7 0 1.3-.2 1.7-.6s.6-.9.6-1.6v-3.7c0-.8-.2-1.3-.6-1.8-.4-.4-.9-.6-1.7-.6h-5.7V118h5.4c1.7 0 3.2.3 4.4.9s2.1 1.4 2.8 2.6c.6 1.1 1 2.5 1 4.1v3.9c0 1.6-.3 3-1 4.2-.6 1.2-1.6 2-2.8 2.6s-2.7.9-4.4.9h-5.4Zm8.6 14-4.2-15 4.9-1 5 16.1h-5.8Zm7.6-19.2v-13.8h5.4v8.1zm15.2 19.5c-1.7 0-3.1-.3-4.3-1-1.2-.6-2.1-1.6-2.7-2.8s-.9-2.7-.9-4.4v-1.8h5.4v1.7c0 .8.2 1.5.7 2 .4.5 1.1.7 1.9.7s1.4-.2 1.8-.7.6-1.1.6-1.9v-2.9c0-.7-.2-1.3-.6-1.7-.4-.5-.9-.9-1.5-1.3s-1.3-.7-2.1-1.1c-.7-.4-1.4-.8-2.2-1.3s-1.4-1-2-1.7q-.9-1.05-1.5-2.4c-.6-1.35-.6-2.1-.6-3.5v-1.7c0-2.5.7-4.5 2.1-5.9s3.3-2.1 5.8-2.1 4.3.7 5.7 2.1 2 3.4 2 6v1.9h-5.4v-1.8c0-.8-.2-1.5-.6-2s-1-.7-1.7-.7-1.4.2-1.8.6q-.6.6-.6 1.8v2.2c0 .8.2 1.4.7 1.9.4.5 1 .9 1.7 1.3s1.4.8 2.2 1.2c.7.4 1.4.8 2 1.2q1.05.6 1.8 1.5c.6.6 1 1.4 1.3 2.3s.5 2 .5 3.3v2.8q0 3.9-2.1 6c-1.4 1.4-3.3 2.2-5.8 2.2Zm28.2 0c-1.6 0-3-.3-4.1-1s-2-1.6-2.6-2.9-.9-2.8-.9-4.6V126c0-1.8.3-3.3.9-4.6s1.5-2.2 2.6-2.9 2.5-1 4.1-1 3 .3 4.1 1 2 1.6 2.6 2.9.9 2.8.9 4.6v2.7H468V126c0-.6 0-1-.2-1.4s-.4-.7-.7-.9-.7-.3-1.2-.3-1.2.2-1.5.7-.6 1.1-.6 2V143c0 .8.2 1.5.6 2s.9.7 1.5.7 1.2-.2 1.6-.7.5-1.1.5-2v-2.7h5.5v2.7c0 1.8-.3 3.3-.9 4.6s-1.5 2.2-2.6 2.9-2.5 1-4.1 1Zm9.5-.3 7.5-33.1h3.8l7.5 33.1h-5.3l-4.1-21.7-4.1 21.7zm5.2-5.1v-5.3h8.6v5.3zm16 5.1V118h5.3v33.1zm2.5-14v-5.4h5.7c.7 0 1.3-.2 1.7-.6s.6-.9.6-1.6v-3.7c0-.8-.2-1.3-.6-1.8-.4-.4-.9-.6-1.7-.6h-5.7V118h5.4c1.7 0 3.2.3 4.4.9s2.1 1.4 2.8 2.6c.6 1.1 1 2.5 1 4.1v3.9c0 1.6-.3 3-1 4.2-.6 1.2-1.6 2-2.8 2.6s-2.7.9-4.4.9h-5.4Zm8.5 14-4.2-15 4.9-1 5 16.1h-5.8Zm9.1 0V118h5.4v33.1zm3.6 0v-5.4h4c.7 0 1.3-.2 1.7-.7s.6-1.1.6-1.9v-17c0-.8-.2-1.5-.6-2s-.9-.7-1.7-.7h-4V118h4.6c2.3 0 4 .6 5.3 1.9s1.9 3.1 1.9 5.5v18.2c0 1.6-.3 2.9-.8 4-.6 1.1-1.4 2-2.5 2.5q-1.65.9-3.9.9h-4.6Z',
+      scaleX: 960 / 840,
+      scaleY: 640 / 560,
+      fill: '#fff',
+      colorRole: 'onPrimary',
+    },
+    {
+      role: 'static',
       id: 'background',
       type: 'image',
       asset: 'background',
@@ -96,6 +143,7 @@ export const legacyCardTemplate = {
       height: 368,
       radius: 0,
       fill: '#d8e8f2',
+      colorRole: 'tint',
     },
     {
       role: 'static',

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   createCardDocument,
   resetAvatar,
+  resetCardPrimaryColor,
+  updateCardPrimaryColor,
   resetCardDocument,
   resetCardField,
   updateCardField
@@ -26,6 +28,7 @@ const legacyTemplate = {
   canvas: { width: 960, height: 640, radius: 40 },
   assets: { background: '/old-background.svg', logo: '/logo.svg' },
   defaults: {
+    primaryColor: '#77bbdd',
     name: '二葉 つくし', nameEn: 'Tsukushi Futaba', bandName: 'Morfonica',
     avatar: { src: '/demo.png', left: -76.56, top: 221, scale: 0.58 }
   },
@@ -62,5 +65,13 @@ describe('CardDocument', () => {
     expect(document.templateId).toBe('legacy')
     expect(document).not.toHaveProperty('birthday')
     expect(document.avatar.left).toBe(-76.56)
+  })
+  it('updates and resets only the legacy primary color', () => {
+    expect(createCardDocument(template)).not.toHaveProperty('primaryColor')
+    const original = createCardDocument(legacyTemplate)
+    const changed = updateCardPrimaryColor(original, '#123456')
+    expect(original.primaryColor).toBe('#77bbdd')
+    expect(changed).toEqual({ ...original, primaryColor: '#123456' })
+    expect(resetCardPrimaryColor(changed, legacyTemplate)).toEqual(original)
   })
 })

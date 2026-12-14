@@ -49,6 +49,8 @@ const workspaceStub = vi.hoisted(() => ({
     "selection-change",
     "edit-cancel",
     "validation-error",
+    "update-primary-color",
+    "reset-primary-color",
     "update-field",
     "update-avatar",
     "reset-field",
@@ -618,5 +620,24 @@ describe("CardEditorView", () => {
       /\.template-dialog-actions\s*:deep\(button:focus-visible\)\s*\{[^}]*outline:\s*(?!\s*none\b)\s*[^;}]+/i,
     );
     expect(source).not.toMatch(/window\.confirm|globalThis\.confirm/);
+  });
+  it("syncs legacy color updates and resets while preserving a typed band name", async () => {
+    const wrapper = mountView({ initialTemplateId: "legacy" });
+    await settleCanvas(wrapper);
+    const child = workspace(wrapper);
+    child.vm.$emit("update-field", "bandName", "My Band");
+    await nextTick();
+    child.vm.$emit("update-primary-color", "#F30");
+    await nextTick();
+    expect(currentWorkspaceRequest(wrapper)).toMatchObject({
+      kind: "patch", patch: { type: "themeColor", value: "#ff3300" },
+      document: { primaryColor: "#ff3300", bandName: "My Band" },
+    });
+    child.vm.$emit("reset-primary-color");
+    await nextTick();
+    expect(currentWorkspaceRequest(wrapper)).toMatchObject({
+      kind: "patch", patch: { type: "themeColor", value: "#77bbdd" },
+      document: { primaryColor: "#77bbdd", bandName: "My Band" },
+    });
   });
 });

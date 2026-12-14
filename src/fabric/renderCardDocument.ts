@@ -1,3 +1,4 @@
+import { deriveLegacyThemePalette } from "@/editor/cardTheme";
 import type { FabricImage, FabricObject } from "fabric";
 
 import { fitText } from "@/editor/textFit";
@@ -19,6 +20,7 @@ import type {
   CanvasAdapter,
   FabricCardScene,
   RenderCardOptions,
+  ThemedObject,
 } from "@/fabric/types";
 
 const scenes = new WeakMap<CanvasAdapter, FabricCardScene>();
@@ -283,10 +285,15 @@ function buildScene(
     Record<CardField, ReturnType<typeof createEditableFabricText>>
   >;
   objects: FabricObject[];
+  themedObjects: ThemedObject[];
   fieldErrors: FieldValidationError[];
   builtObjects: FabricObject[];
 } {
   const builtObjects: FabricObject[] = [];
+  const palette = template.theme
+    ? deriveLegacyThemePalette(document.primaryColor ?? template.theme.defaultPrimaryColor)
+    : null;
+  const themedObjects: ThemedObject[] = [];
   const staticEntries: StaticEntry[] = [];
   let imageIndex = 0;
 
@@ -298,6 +305,11 @@ function buildScene(
         imageIndex += 1;
       }
       const object = createStaticFabricObject(definition, loadedImage);
+      if (palette && "colorRole" in definition && definition.colorRole) {
+        const role = definition.colorRole;
+        object.set({ fill: palette[role] });
+        themedObjects.push({ role, object });
+      }
       staticEntries.push({ definition, object });
       builtObjects.push(object);
     }
@@ -359,6 +371,7 @@ function buildScene(
       avatar,
       fields: fieldResult.fields,
       objects: orderedObjects,
+      themedObjects,
       fieldErrors: fieldResult.fieldErrors,
       builtObjects,
     };
@@ -409,6 +422,7 @@ export async function renderCardDocument(
     avatar: built.avatar,
     fields: built.fields,
     objects: built.objects,
+    themedObjects: built.themedObjects,
     resourceStatus: resources.resourceStatus,
     fieldErrors: built.fieldErrors,
     disposeObjectListeners: () => undefined,

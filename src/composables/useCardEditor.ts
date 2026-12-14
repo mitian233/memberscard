@@ -1,3 +1,4 @@
+import { normalizeHexColor } from "@/editor/cardTheme";
 import {
   computed,
   readonly,
@@ -8,6 +9,8 @@ import {
 } from "vue";
 import {
   createCardDocument,
+  resetCardPrimaryColor,
+  updateCardPrimaryColor,
   resetAvatar as resetDocumentAvatar,
   resetCardDocument,
   resetCardField,
@@ -76,6 +79,8 @@ export interface UseCardEditorReturn {
   canCopy: ComputedRef<boolean>;
   statusMessage: ComputedRef<string>;
   updateField(field: CardField, value: string): void;
+  updatePrimaryColor(color: string): void;
+  resetPrimaryColor(): void;
   updateAvatar(value: AvatarTransform): void;
   handleCanvasPatch(patch: CardPatch, source: "canvas"): void;
   handleSelectionChange(selection: EditorSelection): void;
@@ -164,6 +169,7 @@ function avatarsEqual(
 
 function documentsEqual(first: CardDocument, second: CardDocument): boolean {
   return (
+    first.primaryColor === second.primaryColor &&
     first.templateId === second.templateId &&
     CARD_FIELDS.every((field) => first[field] === second[field]) &&
     avatarsEqual(first.avatar, second.avatar)
@@ -274,7 +280,7 @@ export function useCardEditor(
       }
     }
 
-    return !avatarsEqual(document.avatar, defaults.avatar);
+    return document.primaryColor !== defaults.primaryColor || !avatarsEqual(document.avatar, defaults.avatar);
   });
 
   const isCanvasSynced = computed(() => {
@@ -326,6 +332,24 @@ export function useCardEditor(
     publishInspectorPatch(document, { type: "field", field, value });
   };
 
+  const publishColor = (document: CardDocument): void => {
+    const value = document.primaryColor;
+    if (value === undefined || value === activeDocument.value.primaryColor) return;
+    activeDocument.value = document;
+    publishInspectorPatch(document, { type: "themeColor", value });
+  };
+
+  const updatePrimaryColor = (color: string): void => {
+    if (!activeTemplate.value.theme) return;
+    const normalized = normalizeHexColor(color);
+    if (normalized) publishColor(updateCardPrimaryColor(activeDocument.value, normalized));
+  };
+
+  const resetPrimaryColor = (): void => {
+    if (!activeTemplate.value.theme) return;
+    publishColor(resetCardPrimaryColor(activeDocument.value, activeTemplate.value));
+  };
+
   const updateAvatar = (value: AvatarTransform): void => {
     if (avatarsEqual(activeDocument.value.avatar, value)) {
       return;
@@ -344,6 +368,8 @@ export function useCardEditor(
 
   const handleCanvasPatch = (patch: CardPatch, source: "canvas"): void => {
     void source;
+    // Theme controls only originate in the inspector.
+    if (patch.type === "themeColor") return;
     if (patch.type === "field") {
       assertActiveField(patch.field);
       if (activeDocument.value[patch.field] === patch.value) {
@@ -573,6 +599,8 @@ export function useCardEditor(
     statusMessage,
     updateField,
     updateAvatar,
+    updatePrimaryColor,
+    resetPrimaryColor,
     handleCanvasPatch,
     handleSelectionChange,
     handleFieldValidation,

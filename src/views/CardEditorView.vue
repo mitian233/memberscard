@@ -159,6 +159,8 @@ function handleResetAll(): void {
     @selection-change="handleSelectionChange"
     @edit-cancel="handleEditCancel"
     @validation-error="handleFieldValidation"
+    @update-primary-color="editor.updatePrimaryColor"
+    @reset-primary-color="editor.resetPrimaryColor"
     @update-field="editor.updateField"
     @update-avatar="editor.updateAvatar"
     @reset-field="editor.resetField"

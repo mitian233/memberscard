@@ -69,6 +69,7 @@ const childStubs = vi.hoisted(() => {
     inspector: {
       name: "CardInspectorStub",
       props: {
+        loading: Boolean,
         document: { type: Object, required: true },
         template: { type: Object, required: true },
         activeGroup: { type: String, required: true },
@@ -77,6 +78,8 @@ const childStubs = vi.hoisted(() => {
       },
       emits: [
         "update:activeGroup",
+        "update-primary-color",
+        "reset-primary-color",
         "update-field",
         "update-avatar",
         "reset-field",
@@ -621,5 +624,17 @@ describe("CardEditorWorkspace", () => {
     expect(source).toMatch(
       /@media\s*\(\s*prefers-color-scheme:\s*dark\s*\)/i,
     );
+  });
+  it("forwards legacy color edits and loading state", async () => {
+    const wrapper = mountWorkspace({ template: legacyCardTemplate });
+    const inspector = child(wrapper, "inspector");
+    inspector.vm.$emit("update-primary-color", "#881144");
+    inspector.vm.$emit("reset-primary-color");
+    expect(wrapper.emitted("update-primary-color")).toEqual([["#881144"]]);
+    expect(wrapper.emitted("reset-primary-color")).toEqual([[]]);
+    await wrapper.setProps({ resourceStatus: { state: "loading" } });
+    expect(inspector.props("loading")).toBe(true);
+    await wrapper.setProps({ busy: true });
+    expect(inspector.props("disabled")).toBe(true);
   });
 });
